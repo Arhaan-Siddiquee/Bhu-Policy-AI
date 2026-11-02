@@ -183,9 +183,9 @@ export default function DataImportsPage() {
                       </div>
 
                       {/* Result Chart */}
-                      {analysisResult.chart_data && (
+                      {Boolean(analysisResult.chart_data && (analysisResult.chart_data as any).length > 0) && (
                         <ResultChart
-                          data={analysisResult.chart_data}
+                          data={analysisResult.chart_data as any}
                           type={(analysisResult.chart_type as any) || 'bar'}
                           title="Computed Indicators"
                         />

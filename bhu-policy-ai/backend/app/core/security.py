@@ -93,3 +93,17 @@ async def get_current_user(
         )
 
     return user
+
+
+async def require_admin(
+    current_user: Any = Depends(get_current_user),
+) -> Any:
+    """Dependency that ensures current_user has administrator privileges."""
+    from app.models.user import UserRole
+
+    if current_user.role != UserRole.admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator access required for this operational action.",
+        )
+    return current_user

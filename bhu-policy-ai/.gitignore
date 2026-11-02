@@ -11,7 +11,7 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+# lib/ — removed: was blocking frontend/lib/ from being tracked
 lib64/
 parts/
 sdist/
@@ -74,6 +74,7 @@ logs/
 docker-compose.override.yml
 
 # Model cache
-models/
+# models/ — removed: was blocking backend/app/models/ from being tracked
+ml_models/
 .cache/
 

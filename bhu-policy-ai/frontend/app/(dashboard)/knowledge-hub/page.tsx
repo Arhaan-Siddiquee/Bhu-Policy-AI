@@ -294,15 +294,15 @@ export default function KnowledgeHubPage() {
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-100 text-slate-700 font-semibold">
                       <tr>
-                        {selectedPreview.columns?.map((c) => (
+                        {selectedPreview.columns?.map((c: string) => (
                           <th key={c} className="p-2 border-b border-slate-200">{c}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
-                      {selectedPreview.preview_rows.map((row, i) => (
+                      {selectedPreview.preview_rows.map((row: any, i: number) => (
                         <tr key={i} className="hover:bg-slate-50">
-                          {selectedPreview.columns?.map((c) => (
+                          {selectedPreview.columns?.map((c: string) => (
                             <td key={c} className="p-2 text-slate-700 whitespace-nowrap">
                               {String(row[c] ?? '')}
                             </td>
