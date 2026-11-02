@@ -30,11 +30,20 @@ async def register(payload: UserCreate, db: AsyncSession = Depends(get_db)):
             detail="A user with this email address already exists.",
         )
 
-    # First user can be admin, subsequent defaults to researcher
+    # First user can be admin, subsequent public registrations default strictly to researcher
     count_stmt = select(User)
     count_res = await db.execute(count_stmt)
     is_first_user = len(count_res.scalars().all()) == 0
-    assigned_role = UserRole.admin if is_first_user else payload.role
+
+    if is_first_user:
+        assigned_role = UserRole.admin
+    else:
+        if payload.role == UserRole.admin:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Public registration cannot assign administrator privileges.",
+            )
+        assigned_role = UserRole.researcher
 
     new_user = User(
         email=payload.email,

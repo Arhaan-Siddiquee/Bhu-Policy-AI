@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.user import User
+from app.models.workspace import ResearchWorkspace
 from app.models.conversation import Conversation, Message, MessageRole, AnswerCitation, CitationType
 from app.models.document import FileUpload, Document
 from app.models.dataset import Dataset, DatasetRow
@@ -39,9 +40,19 @@ async def ask_research_assistant(
     start_time = time.time()
     t_retrieval_start = time.time()
 
-    # 1. Manage or create conversation
+    # 1. Manage or create conversation with strict ownership verification
     conv_id = payload.conversation_id
-    if not conv_id:
+    if conv_id:
+        conv = await db.get(Conversation, conv_id)
+        if not conv or conv.user_id != current_user.id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conversation not found or access denied.")
+    else:
+        # Validate workspace ownership if specified
+        if payload.workspace_id:
+            ws = await db.get(ResearchWorkspace, payload.workspace_id)
+            if not ws or ws.user_id != current_user.id:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Workspace access denied.")
+
         conv = Conversation(
             user_id=current_user.id,
             workspace_id=payload.workspace_id,
@@ -51,6 +62,36 @@ async def ask_research_assistant(
         await db.flush()
         conv_id = conv.id
 
+    # Validate file ownership
+    valid_file_ids: List[uuid.UUID] = []
+    if payload.file_ids:
+        verify_files_stmt = select(FileUpload.id).where(
+            FileUpload.id.in_(payload.file_ids),
+            FileUpload.user_id == current_user.id,
+        )
+        vf_res = await db.execute(verify_files_stmt)
+        valid_file_ids = vf_res.scalars().all()
+        if not valid_file_ids and payload.file_ids:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied to one or more requested file resources.",
+            )
+
+    # Validate dataset ownership
+    valid_dataset_ids: List[uuid.UUID] = []
+    if payload.dataset_ids:
+        verify_ds_stmt = select(Dataset.id).where(
+            Dataset.id.in_(payload.dataset_ids),
+            Dataset.user_id == current_user.id,
+        )
+        vds_res = await db.execute(verify_ds_stmt)
+        valid_dataset_ids = vds_res.scalars().all()
+        if not valid_dataset_ids and payload.dataset_ids:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied to one or more requested dataset resources.",
+            )
+
     # Record User Message
     user_msg = Message(
         conversation_id=conv_id,
@@ -58,15 +99,15 @@ async def ask_research_assistant(
         content=payload.question,
         metadata_json={
             "analysis_scope": payload.analysis_scope.value,
-            "file_ids": [str(fid) for fid in (payload.file_ids or [])],
-            "dataset_ids": [str(did) for did in (payload.dataset_ids or [])],
+            "file_ids": [str(fid) for fid in valid_file_ids],
+            "dataset_ids": [str(did) for did in valid_dataset_ids],
         },
     )
     db.add(user_msg)
     await db.flush()
 
     retrieved_chunks: List[Dict[str, Any]] = []
-    dataset_findings: Optional[str] = None
+    dataset_findings_list: List[str] = []
     calculations: List[Dict[str, Any]] = []
     charts: List[Dict[str, Any]] = []
     tables: List[Dict[str, Any]] = []
@@ -88,11 +129,14 @@ async def ask_research_assistant(
 
     # --- Document Retrieval ---
     if needs_doc:
-        target_file_ids = payload.file_ids or []
+        target_file_ids = valid_file_ids
 
-        # If workspace scope, get all files in workspace
+        # If workspace scope, get all files in workspace owned by user
         if scope == AnalysisScope.workspace and payload.workspace_id:
-            ws_files_stmt = select(FileUpload.id).where(FileUpload.workspace_id == payload.workspace_id)
+            ws_files_stmt = select(FileUpload.id).where(
+                FileUpload.workspace_id == payload.workspace_id,
+                FileUpload.user_id == current_user.id,
+            )
             ws_res = await db.execute(ws_files_stmt)
             target_file_ids = ws_res.scalars().all()
 
@@ -108,51 +152,60 @@ async def ask_research_assistant(
 
     t_retrieval_ms = (time.time() - t_retrieval_start) * 1000
 
-    # --- Dataset Analysis ---
+    # --- Dataset Analysis (Supports single or multi-dataset comparison) ---
     if needs_data:
-        # If dataset_ids not provided, lookup datasets associated with file_ids
-        ds_ids = payload.dataset_ids or []
-        if not ds_ids and payload.file_ids:
-            ds_stmt = select(Dataset.id).where(Dataset.file_upload_id.in_(payload.file_ids))
+        ds_ids = valid_dataset_ids
+        if not ds_ids and valid_file_ids:
+            ds_stmt = select(Dataset.id).where(
+                Dataset.file_upload_id.in_(valid_file_ids),
+                Dataset.user_id == current_user.id,
+            )
             ds_res = await db.execute(ds_stmt)
             ds_ids = ds_res.scalars().all()
 
-        if ds_ids:
-            # Query dataset rows for the primary selected dataset
-            primary_ds_id = ds_ids[0]
-            ds_rec = await db.get(Dataset, primary_ds_id)
-            if ds_rec:
-                rows_stmt = select(DatasetRow.data_json).where(
-                    DatasetRow.dataset_id == primary_ds_id
-                ).order_by(DatasetRow.row_index).limit(5000)
-                rows_res = await db.execute(rows_stmt)
-                raw_rows = rows_res.scalars().all()
+        # Iterate through all selected datasets
+        for ds_id in ds_ids:
+            ds_rec = await db.get(Dataset, ds_id)
+            if not ds_rec:
+                continue
 
-                if raw_rows:
-                    df = pd.DataFrame(raw_rows)
-                    cols_meta = [
-                        {"name": c.name, "is_numeric": c.is_numeric, "is_geographic": c.is_geographic}
-                        for c in ds_rec.columns
-                    ]
-                    analysis_out = DatasetAnalyzer.analyze_dataframe(df, payload.question, cols_meta)
+            rows_stmt = (
+                select(DatasetRow.data_json)
+                .where(DatasetRow.dataset_id == ds_id)
+                .order_by(DatasetRow.row_index)
+                .limit(5000)
+            )
+            rows_res = await db.execute(rows_stmt)
+            raw_rows = rows_res.scalars().all()
 
-                    dataset_findings = (
-                        f"Dataset: {ds_rec.name}\n"
-                        f"Calculation: {analysis_out['calculation_method']}\n"
-                        f"Computed Result: {analysis_out['answer']}"
-                    )
-                    calculations.append({
-                        "method": analysis_out["calculation_method"],
-                        "summary": analysis_out["answer"],
-                        "columns": analysis_out["columns_used"],
+            if raw_rows:
+                df = pd.DataFrame(raw_rows)
+                cols_meta = [
+                    {"name": c.name, "is_numeric": c.is_numeric, "is_geographic": c.is_geographic}
+                    for c in ds_rec.columns
+                ]
+                analysis_out = DatasetAnalyzer.analyze_dataframe(df, payload.question, cols_meta)
+
+                dataset_findings_list.append(
+                    f"Dataset '{ds_rec.name}':\n"
+                    f"Calculation: {analysis_out['calculation_method']}\n"
+                    f"Computed Result: {analysis_out['answer']}"
+                )
+                calculations.append({
+                    "dataset": ds_rec.name,
+                    "method": analysis_out["calculation_method"],
+                    "summary": analysis_out["answer"],
+                    "columns": analysis_out["columns_used"],
+                })
+                if analysis_out.get("result_table"):
+                    tables.append({"name": f"{ds_rec.name} Results", "data": analysis_out["result_table"]})
+                if analysis_out.get("chart_data"):
+                    charts.append({
+                        "type": analysis_out.get("chart_type", "bar"),
+                        "data": analysis_out["chart_data"],
                     })
-                    if analysis_out.get("result_table"):
-                        tables.append({"name": "Analysis Results", "data": analysis_out["result_table"]})
-                    if analysis_out.get("chart_data"):
-                        charts.append({
-                            "type": analysis_out.get("chart_type", "bar"),
-                            "data": analysis_out["chart_data"],
-                        })
+
+    combined_dataset_context = "\n\n".join(dataset_findings_list) if dataset_findings_list else None
 
     # 3. Grounded Answer Generation
     t_gen_start = time.time()
@@ -160,7 +213,7 @@ async def ask_research_assistant(
     gen_result = await generator.generate_answer(
         question=payload.question,
         chunks=retrieved_chunks,
-        dataset_context=dataset_findings,
+        dataset_context=combined_dataset_context,
     )
     t_gen_ms = (time.time() - t_gen_start) * 1000
 
@@ -173,6 +226,7 @@ async def ask_research_assistant(
             "retrieval_time_ms": round(t_retrieval_ms, 2),
             "generation_time_ms": round(t_gen_ms, 2),
             "chunks_retrieved": len(retrieved_chunks),
+            "generator_status": gen_result.get("generator_status", "local_llm"),
             "calculations": calculations,
         },
     )
@@ -264,7 +318,15 @@ async def get_citation_detail(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    cit = await db.get(AnswerCitation, citation_id)
+    """Retrieves citation detail with strict conversation ownership check."""
+    stmt = (
+        select(AnswerCitation)
+        .join(Message, AnswerCitation.message_id == Message.id)
+        .join(Conversation, Message.conversation_id == Conversation.id)
+        .where(AnswerCitation.id == citation_id, Conversation.user_id == current_user.id)
+    )
+    res = await db.execute(stmt)
+    cit = res.scalar_one_or_none()
     if not cit:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Citation not found.")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Citation not found or access denied.")
     return CitationResponse.model_validate(cit)

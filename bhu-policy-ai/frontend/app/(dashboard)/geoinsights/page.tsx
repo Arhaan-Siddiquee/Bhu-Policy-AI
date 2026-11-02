@@ -73,11 +73,11 @@ export default function GeoInsightsPage() {
   // Generate chart data from valid map features
   const chartData = mapData?.features
     ? mapData.features
-        .filter((f) => f.properties?.value !== null && f.properties?.value !== undefined)
+        .filter((f: any) => f.properties?.value !== null && f.properties?.value !== undefined)
         .slice(0, 10)
-        .map((f) => ({
+        .map((f: any) => ({
           name: f.properties?.name || 'Region',
-          value: f.properties?.value,
+          value: Number(f.properties?.value || 0),
         }))
     : [];
 

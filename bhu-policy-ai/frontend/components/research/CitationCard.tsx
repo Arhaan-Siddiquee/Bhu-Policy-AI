@@ -37,8 +37,8 @@ export const CitationCard: React.FC<{ citation: Citation }> = ({ citation }) => 
             {citation.citation_text}
           </p>
           <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500 font-medium">
-            <span>Relevance Match: {(citation.relevance_score * 100).toFixed(0)}%</span>
-            <span className="uppercase text-blue-800 font-bold">Verified Evidence</span>
+            <span>Retrieval Relevance Score: {citation.relevance_score.toFixed(4)}</span>
+            <span className="uppercase text-slate-600 font-medium">Document Citation</span>
           </div>
         </div>
       )}

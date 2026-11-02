@@ -58,6 +58,28 @@ export interface FileUpload {
   updated_at: string;
 }
 
+export interface FileListResponse {
+  items: FileUpload[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
+export interface FilePreviewResponse {
+  file_id: string;
+  file_type: string;
+  original_filename: string;
+  preview_text?: string | null;
+  preview_rows?: Record<string, unknown>[] | null;
+  columns?: string[] | null;
+  page_count?: number | null;
+  status: FileStatus;
+  filename?: string;
+  content?: string;
+  pages?: number;
+  tables?: Array<{ headers: string[]; rows: string[][] }>;
+}
+
 // ---- Datasets ----
 export interface Dataset {
   id: string;
@@ -89,13 +111,18 @@ export interface DatasetProfile {
   sample_rows: Record<string, unknown>[];
 }
 
+export interface ChartDataItem {
+  name: string;
+  value: number;
+}
+
 export interface AnalysisResult {
   answer: string;
   calculation_method: string;
   columns_used: string[];
   filters_applied: string[];
   result_table: Record<string, unknown>[] | null;
-  chart_data: unknown | null;
+  chart_data: ChartDataItem[] | null;
   chart_type: string | null;
 }
 
@@ -113,7 +140,8 @@ export interface ResearchQuery {
   question: string;
   file_ids: string[];
   dataset_ids: string[];
-  workspace_id: string | null;
+  workspace_id?: string | null;
+  conversation_id?: string | null;
   analysis_scope: AnalysisScope;
 }
 
@@ -126,16 +154,41 @@ export interface Citation {
   citation_type: 'document' | 'dataset' | 'calculation';
 }
 
+export interface ResearchChart {
+  title?: string;
+  type?: 'bar' | 'line';
+  data: Array<{ name: string; value: number }>;
+}
+
+export interface ResearchTable {
+  title?: string;
+  headers?: string[];
+  rows?: (string | number)[][];
+  data?: Record<string, any>[];
+}
+
+export interface ResearchCalculation {
+  metric?: string;
+  value?: number | string;
+  formula?: string;
+  method?: string;
+  explanation?: string;
+  [key: string]: unknown;
+}
+
 export interface ResearchResponse {
+  conversation_id?: string;
   answer: string;
   citations: Citation[];
-  calculations: unknown[];
-  charts: unknown[];
+  calculations: ResearchCalculation[];
+  charts: ResearchChart[];
+  tables?: ResearchTable[];
   metadata: {
     retrieval_time_ms: number;
     generation_time_ms: number;
     total_chunks_retrieved: number;
     analysis_type: string;
+    generator_status?: 'local_llm' | 'fallback_deterministic' | 'insufficient_evidence';
   };
 }
 
@@ -190,7 +243,45 @@ export interface Observation {
   source: string;
 }
 
+export interface MapFeature {
+  type: 'Feature';
+  geometry: {
+    type: string;
+    coordinates: unknown;
+  };
+  properties: {
+    area_id?: string;
+    name?: string;
+    code?: string;
+    value?: number | null;
+    level?: string;
+    [key: string]: unknown;
+  };
+}
+
+export interface MapDataResponse {
+  type: 'FeatureCollection';
+  features: MapFeature[];
+  geojson?: {
+    type: 'FeatureCollection';
+    features: MapFeature[];
+  };
+  indicator?: GeoIndicator;
+  observations?: Observation[];
+  period?: string;
+  breaks?: number[];
+  min_value?: number | null;
+  max_value?: number | null;
+  classification_method?: string;
+}
+
 // ---- Scenarios ----
+export interface ScenarioPeriodResult {
+  period: number;
+  year: string;
+  value: number;
+}
+
 export interface PolicyScenario {
   id: string;
   name: string;
@@ -202,7 +293,7 @@ export interface PolicyScenario {
   formula_type: 'absolute_increase' | 'percentage_increase' | 'compound_growth';
   annual_increment: number;
   num_periods: number;
-  results: { period: number; year: string; value: number }[];
+  results: ScenarioPeriodResult[];
   created_at: string;
 }
 

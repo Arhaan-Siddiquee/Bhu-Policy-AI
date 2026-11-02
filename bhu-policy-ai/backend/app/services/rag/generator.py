@@ -21,7 +21,7 @@ class GroundedAnswerGenerator:
 
     def build_system_prompt(self) -> str:
         return (
-            "You are BhuPolicy AI, an authoritative, evidence-driven research assistant for land governance.\n"
+            "You are BhuPolicy AI, an authoritative, evidence-driven research assistant for Indian land governance.\n"
             "CRITICAL INSTRUCTIONS:\n"
             "1. Answer ONLY using the provided evidence excerpts below.\n"
             "2. If the excerpts do not contain enough facts to answer, explicitly state: "
@@ -70,6 +70,7 @@ class GroundedAnswerGenerator:
                 "answer": "No relevant evidence was found in the selected files to answer your question. Please ensure the relevant files are selected and fully indexed.",
                 "citations": [],
                 "limitations": "No evidence passages available.",
+                "generator_status": "insufficient_evidence",
             }
 
         system_prompt = self.build_system_prompt()
@@ -89,6 +90,9 @@ class GroundedAnswerGenerator:
             },
         }
 
+        generator_status = "local_llm"
+        answer_text = ""
+
         try:
             async with httpx.AsyncClient(timeout=90.0) as client:
                 response = await client.post(url, json=payload)
@@ -96,21 +100,29 @@ class GroundedAnswerGenerator:
                     data = response.json()
                     answer_text = data.get("message", {}).get("content", "")
                 else:
+                    generator_status = "fallback_deterministic"
                     answer_text = self._generate_fallback_summary(question, chunks, dataset_context)
         except Exception:
             # Fallback when Ollama is offline or model is still downloading
+            generator_status = "fallback_deterministic"
             answer_text = self._generate_fallback_summary(question, chunks, dataset_context)
 
-        # Build citations from retrieved passages
+        # Build citations strictly from retrieved passages
         citations = []
         for chunk in chunks:
+            raw_score = chunk.get("rerank_score")
+            if raw_score is None:
+                raw_score = chunk.get("rrf_score")
+            if raw_score is None:
+                raw_score = chunk.get("score", 0.0)
+
             citations.append({
                 "document_id": chunk.get("document_id"),
                 "chunk_id": chunk.get("chunk_id"),
                 "document_title": chunk.get("document_title"),
                 "page_number": chunk.get("page_number"),
                 "citation_text": chunk.get("content", "")[:280] + "...",
-                "relevance_score": chunk.get("rerank_score", chunk.get("rrf_score", 0.85)),
+                "relevance_score": round(float(raw_score), 4),
                 "citation_type": "document",
                 "source_url": chunk.get("source_url"),
             })
@@ -118,31 +130,34 @@ class GroundedAnswerGenerator:
         return {
             "answer": answer_text,
             "citations": citations,
+            "generator_status": generator_status,
             "limitations": "Findings are grounded strictly in the provided files and verified analytical calculations.",
         }
 
     def _generate_fallback_summary(
         self, question: str, chunks: List[Dict[str, Any]], dataset_context: Optional[str] = None
     ) -> str:
-        """Deterministic factual synthesis used when local LLM server is initializing."""
+        """Deterministic factual synthesis used when local LLM server is offline."""
         lines = [
-            f"**Research Synthesis on: \"{question}\"**\n",
-            "*(Extracted directly from verified document passages and data operations)*\n",
+            f"**Research Summary on: \"{question}\"**\n",
+            "> [!NOTE]\n"
+            "> *Local Ollama LLM service was not reached. The following response is a deterministic "
+            "extraction of retrieved source passages rather than an AI-generated synthesis.*\n",
         ]
 
         if dataset_context:
-            lines.append(f"**Analytical Results:**\n{dataset_context}\n")
+            lines.append(f"**Analytical Operations Output:**\n{dataset_context}\n")
 
         if chunks:
-            lines.append("**Key Document Evidence:**")
+            lines.append("**Key Source Passages:**")
             for i, c in enumerate(chunks[:4], 1):
                 title = c.get("document_title", "Document")
                 page = c.get("page_number", "N/A")
-                snippet = c.get("content", "").strip()[:200]
+                snippet = c.get("content", "").strip()[:240]
                 lines.append(f"- **[Doc: {title}, Page: {page}]**: \"{snippet}...\"")
 
         lines.append(
-            "\n**Policy Note:** All cited evidence reflects the uploaded records. "
-            "To review source passages in detail, inspect the citations linked below."
+            "\n**Policy Evidence Note:** All passages are extracted from your indexed documents. "
+            "Review the verified citations linked below for exact page-level context."
         )
         return "\n".join(lines)

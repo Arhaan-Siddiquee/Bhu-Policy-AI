@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import type { MapDataResponse } from '@/types';
 
@@ -11,8 +11,8 @@ const LeafletMap = dynamic(
     const { MapContainer, TileLayer, GeoJSON, CircleMarker, Popup, useMap } = await import('react-leaflet');
 
     // Helper color scale for choropleth
-    const getColor = (value: number | null | undefined, breaks: number[]) => {
-      if (value === null || value === undefined) return '#cbd5e1'; // gray for unavailable
+    const getColor = (value: number | null | undefined, breaks?: number[]) => {
+      if (value === null || value === undefined) return '#cbd5e1'; // slate-300 for unavailable
       if (!breaks || breaks.length < 2) return '#3b82f6';
 
       const colors = ['#eff6ff', '#bfdbfe', '#60a5fa', '#2563eb', '#1e40af'];
@@ -24,6 +24,23 @@ const LeafletMap = dynamic(
       return colors[colors.length - 1];
     };
 
+    function AutoFitBounds({ data }: { data: any }) {
+      const map = useMap();
+      useEffect(() => {
+        if (!data || !data.features || data.features.length === 0) return;
+        try {
+          const geoJsonLayer = L.geoJSON(data);
+          const bounds = geoJsonLayer.getBounds();
+          if (bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [20, 20], maxZoom: 8 });
+          }
+        } catch {
+          // ignore fit errors
+        }
+      }, [data, map]);
+      return null;
+    }
+
     return function MapInner({
       mapData,
       onSelectRegion,
@@ -33,17 +50,40 @@ const LeafletMap = dynamic(
     }) {
       const geojsonStyle = (feature: any) => {
         const val = feature?.properties?.value;
+        const hasVal = val !== null && val !== undefined;
         return {
-          fillColor: getColor(val, mapData.breaks),
+          fillColor: getColor(val, (mapData as any).breaks),
           weight: 1.5,
           opacity: 1,
           color: '#ffffff',
-          fillOpacity: 0.8,
+          dashArray: hasVal ? '' : '3',
+          fillOpacity: hasVal ? 0.8 : 0.4,
         };
       };
 
       const onEachFeature = (feature: any, layer: any) => {
+        const props = feature?.properties || {};
+        const val = props.value !== null && props.value !== undefined ? props.value : 'No data';
+
+        layer.bindTooltip(
+          `<div class="text-xs font-sans"><strong>${props.name || 'Region'}</strong><br/>Value: ${val}</div>`,
+          { sticky: true }
+        );
+
         layer.on({
+          mouseover: (e: any) => {
+            const l = e.target;
+            l.setStyle({
+              weight: 3,
+              color: '#0f172a',
+              fillOpacity: 0.95,
+            });
+            if (l.bringToFront) l.bringToFront();
+          },
+          mouseout: (e: any) => {
+            const l = e.target;
+            l.setStyle(geojsonStyle(feature));
+          },
           click: () => {
             if (feature?.properties) {
               onSelectRegion(feature.properties);
@@ -52,9 +92,22 @@ const LeafletMap = dynamic(
         });
       };
 
+      const polygonFeatures = (mapData.features || []).filter(
+        (f) => f.geometry?.type === 'Polygon' || f.geometry?.type === 'MultiPolygon'
+      );
+
+      const pointFeatures = (mapData.features || []).filter(
+        (f) => f.geometry?.type === 'Point'
+      );
+
+      const collectionForPolygons = {
+        type: 'FeatureCollection',
+        features: polygonFeatures,
+      };
+
       return (
         <MapContainer
-          center={[22.5937, 78.9629]} // Center of India
+          center={[22.5937, 78.9629]}
           zoom={4.5}
           scrollWheelZoom={true}
           style={{ height: '100%', width: '100%' }}
@@ -64,10 +117,22 @@ const LeafletMap = dynamic(
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
-          {mapData.features.map((f, idx) => {
-            const isPoint = f.geometry?.type === 'Point';
-            if (isPoint && f.geometry?.coordinates) {
-              const [lon, lat] = f.geometry.coordinates;
+          <AutoFitBounds data={mapData} />
+
+          {polygonFeatures.length > 0 && (
+            <GeoJSON
+              key={JSON.stringify((mapData as any).breaks || []) + polygonFeatures.length}
+              data={collectionForPolygons as any}
+              style={geojsonStyle}
+              onEachFeature={onEachFeature}
+            />
+          )}
+
+          {/* Render Points if no polygons exist or alongside points */}
+          {(polygonFeatures.length === 0 || pointFeatures.length > 0) &&
+            pointFeatures.map((f, idx) => {
+              if (!f.geometry?.coordinates) return null;
+              const [lon, lat] = f.geometry.coordinates as [number, number];
               const val = f.properties?.value;
               return (
                 <CircleMarker
@@ -75,9 +140,9 @@ const LeafletMap = dynamic(
                   center={[lat, lon]}
                   radius={8}
                   pathOptions={{
-                    fillColor: getColor(val, mapData.breaks),
+                    fillColor: getColor(val, (mapData as any).breaks),
                     color: '#ffffff',
-                    weight: 1.5,
+                    weight: 2,
                     fillOpacity: 0.85,
                   }}
                   eventHandlers={{
@@ -94,14 +159,19 @@ const LeafletMap = dynamic(
                   </Popup>
                 </CircleMarker>
               );
-            }
-            return null;
-          })}
+            })}
         </MapContainer>
       );
     };
   },
-  { ssr: false, loading: () => <div className="h-full w-full flex items-center justify-center bg-slate-100 text-xs text-slate-500">Loading Leaflet Map...</div> }
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-full w-full flex items-center justify-center bg-slate-100 text-xs text-slate-500">
+        Loading Leaflet Map...
+      </div>
+    ),
+  }
 );
 
 interface MapComponentProps {

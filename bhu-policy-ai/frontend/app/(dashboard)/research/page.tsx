@@ -62,7 +62,7 @@ export default function ResearchAssistantPage() {
         setWorkspaces(wsRes);
 
         // Select first ready file by default
-        const readyFiles = filesRes.items.filter((f) => f.status === 'ready');
+        const readyFiles = filesRes.items.filter((f: any) => f.status === 'ready');
         if (readyFiles.length > 0) {
           setSelectedFileIds([readyFiles[0].id]);
         }
@@ -122,7 +122,7 @@ export default function ResearchAssistantPage() {
         analysis_scope: scope,
       });
 
-      setActiveConversationId(res.conversation_id);
+      setActiveConversationId(res.conversation_id || null);
       setChatHistory((prev) =>
         prev.map((t) => (t.id === turnId ? { ...t, response: res, loading: false } : t))
       );
@@ -327,18 +327,18 @@ export default function ResearchAssistantPage() {
                         </div>
 
                         {/* Calculated Tables */}
-                        {turn.response.tables && turn.response.tables.length > 0 && (
+                        {Boolean(turn.response.tables && turn.response.tables.length > 0 && turn.response.tables[0]?.data && (turn.response.tables[0]?.data?.length ?? 0) > 0) && (
                           <div className="mt-3 overflow-x-auto rounded border border-slate-200 bg-white">
                             <table className="w-full text-left text-xs">
                               <thead className="bg-slate-100 text-slate-700 font-semibold border-b">
                                 <tr>
-                                  {Object.keys(turn.response.tables[0].data[0] || {}).map((col) => (
+                                  {Object.keys(turn.response.tables![0].data![0] || {}).map((col) => (
                                     <th key={col} className="p-2 border-r last:border-r-0">{col}</th>
                                   ))}
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-100">
-                                {turn.response.tables[0].data.map((row: any, i: number) => (
+                                {turn.response.tables![0].data!.map((row: any, i: number) => (
                                   <tr key={i} className="hover:bg-slate-50">
                                     {Object.values(row).map((val: any, j: number) => (
                                       <td key={j} className="p-2 border-r last:border-r-0 font-medium">
