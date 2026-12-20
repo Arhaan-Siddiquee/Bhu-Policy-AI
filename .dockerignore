@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/.next
+**/out
+**/__pycache__
+**/.venv
+**/*.tsbuildinfo
+**/.env*
+**/ml_models
+backend/public

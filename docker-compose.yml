@@ -1,0 +1,25 @@
+services:
+  db:
+    build: ./database
+    environment:
+      POSTGRES_DB: bhu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a password in .env}
+    volumes: [bhu-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d bhu"]
+      interval: 5s
+      retries: 15
+      timeout: 3s
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/bhu
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-qwen3:4b}
+    ports: ["127.0.0.1:8000:8000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+volumes:
+  bhu-data:

@@ -1,0 +1,11 @@
+The main objective of SVAMITVA is to give rural property owners a Record of Rights for their homes and other property in inhabited village areas (abadi).
+
+SVAMITVA mapping uses drone surveys and Continuously Operating Reference Stations (CORS) to locate property boundaries. Clearer boundaries can help reduce disputes.
+
+Under SVAMITVA, the Ministry of Panchayati Raj funds the Survey of India for drone surveys and map preparation. States and union territories handle ground verification, preparation of property cards and distribution.
+
+As reported on 4 August 2026, SVAMITVA had prepared 32,416,278 property cards nationally and distributed 27,229,538. The accompanying CSV is a subset of the national table covering 22 selected states.
+
+SVAMITVA property cards can support applications for bank loans. The ministry reported 11,147 loans worth Rs 1,713 crore based on these cards.
+
+SVAMITVA is separate from eGramSwaraj. Panchayats use eGramSwaraj to plan, account for and monitor work.
