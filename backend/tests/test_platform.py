@@ -345,3 +345,18 @@ def test_workspace_evidence(client, users):
     assert res["metadata"]["workspace_id"] == ws
     for f in r.json():
         assert client.delete("/api/files/" + f["id"], headers=h).status_code == 204
+
+
+def test_answer_must_support_the_requested_measure():
+    from app.ai import qualifiers, has_qualifiers
+
+    passage = "The agency funds drone surveys."
+    for question in (
+        "What did each drone survey cost?",
+        "Which state had the most drone surveys?",
+    ):
+        assert not has_qualifiers(passage, qualifiers(question))
+    assert has_qualifiers(
+        "Goa has the highest count.", qualifiers("Which state had the most surveys?")
+    )
+    assert has_qualifiers("The price was 25.", qualifiers("What was the cost?"))

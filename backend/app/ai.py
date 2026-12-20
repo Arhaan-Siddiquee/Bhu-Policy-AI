@@ -87,6 +87,19 @@ def terms(s):
     }
 
 
+# Topic overlap alone does not support a request for a cost or an
+# extremum. Require an explicit cue for the requested quantity in prose.
+FACT_GROUPS = (
+    frozenset({"cost", "price", "fee", "expense", "expenditure"}),
+    frozenset({"budget", "allocation", "outlay"}),
+    frozenset({"highest", "largest", "most", "maximum", "greatest"}),
+    frozenset({"lowest", "smallest", "least", "minimum", "fewest"}),
+    frozenset({"mean", "average"}),
+    frozenset({"median"}),
+    frozenset({"interest"}),
+)
+
+
 def qualifiers(question):
     """Retain explicit years and place cues in narrow factual questions."""
     keys = set(re.findall(r"\b(?:19|20)\d{2}\b", question))
@@ -110,11 +123,16 @@ def qualifiers(question):
             )
         ):
             keys.add(word.lower())
-    return keys
+    query_terms = terms(question)
+    requested = [group for group in FACT_GROUPS if group & query_terms]
+    return keys, requested
 
 
-def has_qualifiers(text, keys):
-    return not keys or keys <= set(re.findall(r"[\w-]+", text.lower()))
+def has_qualifiers(text, constraints):
+    keys, requested = constraints
+    if keys and not keys <= set(re.findall(r"[\w-]+", text.lower())):
+        return False
+    return all(group & terms(text) for group in requested)
 
 
 def retrieve(db, owner, ids, question):
