@@ -8,7 +8,7 @@ RUN npm run build
 
 FROM python:3.12-slim-bookworm AS wheels
 WORKDIR /build
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential git && rm -rf /var/lib/apt/lists/*
 ENV CMAKE_ARGS="-DGGML_NATIVE=OFF -DGGML_AVX512=OFF -DGGML_AVX2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF -DLLAMA_CURL=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5" CMAKE_BUILD_PARALLEL_LEVEL=2
 RUN pip wheel --no-deps --wheel-dir=/wheels llama-cpp-python==0.3.8
 FROM python:3.12-slim-bookworm AS assets
