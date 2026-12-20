@@ -54,8 +54,30 @@ def analyse(ds, q):
 
     if not nums:
         raise HTTPException(422, "No numeric column in this table.")
-    metric = max(nums, key=lambda c: (c.lower() in q, len(words(c) & words(q))))
-    if len(nums) > 1 and not words(metric) & words(q):
+
+    def match(c):
+        return (words(c) <= words(q), len(words(c) & words(q)))
+
+    metric = max(nums, key=match)
+    if (len(nums) > 1 and sum(match(c) == match(metric) for c in nums) > 1) or (
+        not words(metric) & words(q)
+        and not words(q)
+        & {
+            "average",
+            "sum",
+            "total",
+            "count",
+            "mean",
+            "median",
+            "highest",
+            "lowest",
+            "top",
+            "bottom",
+            "max",
+            "min",
+            "summary",
+        }
+    ):
         raise HTTPException(
             422, "Name a column, for example “Top 5 by " + nums[0] + "”."
         )

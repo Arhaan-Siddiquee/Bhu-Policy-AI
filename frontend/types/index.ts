@@ -43,7 +43,7 @@ export type FileStatus =
 
 export interface FileUpload {
   shared: boolean;
-  is_document:boolean;
+  is_document: boolean;
   id: string;
   filename: string;
   original_filename: string;
@@ -148,7 +148,7 @@ export interface ResearchQuery {
 }
 
 export interface Citation {
-  source_url?:string;
+  source_url?: string;
   id: string;
   citation_text: string;
   page_number: number | null;
@@ -207,7 +207,7 @@ export interface Message {
 export interface Conversation {
   id: string;
   title: string;
-  turns?: {id:string;question:string;response:ResearchResponse}[];
+  turns?: { id: string; question: string; response: ResearchResponse }[];
   created_at: string;
 }
 
@@ -280,14 +280,19 @@ export interface MapDataResponse {
 
 // ---- Scenarios ----
 export interface ScenarioPeriodResult {
-  absolute_change:number; percentage_change:number|null;
+  absolute_change: number;
+  percentage_change: number | null;
   period: number;
   year: string;
   value: number;
 }
 
 export interface PolicyScenario {
-  area_id:string; indicator_id:string; formula:string; upper_bound:number; observed:number;
+  area_id: string;
+  indicator_id: string;
+  formula: string;
+  upper_bound: number;
+  observed: number;
   id: string;
   name: string;
   description: string;

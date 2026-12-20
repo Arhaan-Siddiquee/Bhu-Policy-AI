@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+
 import { Badge } from '@/components/ui/Badge';
 import { Select } from '@/components/ui/Select';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
@@ -10,15 +10,7 @@ import { MapComponent } from '@/components/gis/MapComponent';
 import { ResultChart } from '@/components/charts/ResultChart';
 import { api } from '@/lib/api';
 import type { GeoIndicator, MapDataResponse } from '@/types';
-import {
-  MapPin,
-  Sliders,
-  Layers,
-  Info,
-  Calendar,
-  CheckCircle2,
-  AlertCircle,
-} from 'lucide-react';
+import { MapPin } from 'lucide-react';
 
 export default function GeoInsightsPage() {
   const [indicators, setIndicators] = useState<GeoIndicator[]>([]);
@@ -30,7 +22,9 @@ export default function GeoInsightsPage() {
   const [loading, setLoading] = useState(true);
   const [mapLoading, setMapLoading] = useState(false);
 
-  const [selectedRegion, setSelectedRegion] = useState<import('@/types').MapFeature['properties'] | null>(null);
+  const [selectedRegion, setSelectedRegion] = useState<
+    import('@/types').MapFeature['properties'] | null
+  >(null);
 
   useEffect(() => {
     async function loadIndicators() {
@@ -50,7 +44,8 @@ export default function GeoInsightsPage() {
   }, []);
 
   useEffect(() => {
-    let cancelled=false; setSelectedRegion(null);
+    let cancelled = false;
+    setSelectedRegion(null);
     async function fetchMap() {
       setMapLoading(true);
       try {
@@ -59,15 +54,17 @@ export default function GeoInsightsPage() {
           reporting_period: reportingPeriod,
           classification,
         });
-        if(!cancelled)setMapData(data);
+        if (!cancelled) setMapData(data);
       } catch (err) {
         console.error(err);
       } finally {
-        if(!cancelled)setMapLoading(false);
+        if (!cancelled) setMapLoading(false);
       }
     }
-    if(selectedIndicatorId) void fetchMap();
-    return ()=>{cancelled=true};
+    if (selectedIndicatorId) void fetchMap();
+    return () => {
+      cancelled = true;
+    };
   }, [selectedIndicatorId, reportingPeriod, classification]);
 
   const selectedIndicator = indicators.find((i) => i.id === selectedIndicatorId);
@@ -83,6 +80,7 @@ export default function GeoInsightsPage() {
         }))
     : [];
 
+  if (loading) return <LoadingSpinner message="Loading indicators…" />;
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -90,7 +88,8 @@ export default function GeoInsightsPage() {
         <div>
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">GeoInsights GIS</h2>
           <p className="mt-1 text-xs text-slate-500">
-            SVAMITVA · Share of notified villages in 22 states. PIB Annexure I, 4 August 2026. Simplified Natural Earth boundaries.
+            SVAMITVA · Share of notified villages in 22 states. PIB Annexure I, 4 August 2026. Simplified
+            Natural Earth boundaries.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -107,7 +106,6 @@ export default function GeoInsightsPage() {
             value={selectedIndicatorId}
             onChange={(e) => setSelectedIndicatorId(e.target.value)}
             options={[
-
               ...indicators.map((i) => ({ label: `${i.name} (${i.unit || '%'})`, value: i.id })),
             ]}
           />
@@ -116,10 +114,7 @@ export default function GeoInsightsPage() {
             label="Reporting Period"
             value={reportingPeriod}
             onChange={(e) => setReportingPeriod(e.target.value)}
-            options={[
-              { label: '4 August 2026', value: '2026' },
-
-            ]}
+            options={[{ label: '4 August 2026', value: '2026' }]}
           />
 
           <Select
@@ -152,10 +147,7 @@ export default function GeoInsightsPage() {
                 <LoadingSpinner message="Querying PostGIS spatial layers..." />
               </div>
             ) : (
-              <MapComponent
-                mapData={mapData}
-                onSelectRegion={(props) => setSelectedRegion(props)}
-              />
+              <MapComponent mapData={mapData} onSelectRegion={(props) => setSelectedRegion(props)} />
             )}
           </div>
 
@@ -189,7 +181,11 @@ export default function GeoInsightsPage() {
         <div className="space-y-4 lg:col-span-1">
           <Card
             title={selectedRegion ? selectedRegion.name : 'Region Inspector'}
-            subtitle={selectedRegion ? `Level: ${selectedRegion.level}` : 'Click any boundary on map to inspect verified observations'}
+            subtitle={
+              selectedRegion
+                ? `Level: ${selectedRegion.level}`
+                : 'Click any boundary on map to inspect verified observations'
+            }
           >
             {selectedRegion ? (
               <div className="space-y-3 text-xs">
@@ -217,7 +213,9 @@ export default function GeoInsightsPage() {
                   </div>
                   <div className="flex justify-between border-b border-slate-100 py-1">
                     <span className="text-slate-400">State / Region Code:</span>
-                    <span className="font-mono font-medium text-slate-800">{selectedRegion.code || 'N/A'}</span>
+                    <span className="font-mono font-medium text-slate-800">
+                      {selectedRegion.code || 'N/A'}
+                    </span>
                   </div>
                   <div className="flex justify-between border-b border-slate-100 py-1">
                     <span className="text-slate-400">Spatial Validation:</span>

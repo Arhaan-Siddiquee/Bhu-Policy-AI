@@ -27,3 +27,7 @@ All registrations are researchers. Promote only a known registered account by UU
 - [Ministry of Panchayati Raj, PIB release 2294294](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2294294), 4 August 2026. The text is a project-authored summary. The CSV transcribes selected state rows in Annexure I. This snapshot does not update automatically. Do not extrapolate subset totals to India.
 - [Natural Earth Admin 1](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/), simplified public-domain thematic geometry. OpenStreetMap tiles require internet. Boundaries are illustrative.
 - [MiniLM](https://huggingface.co/Xenova/all-MiniLM-L6-v2) and [SmolLM2](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF) are fetched and checked by backend/models.py. The extractive decoder can select a weak sentence. Relevance scores are ranking signals. Inspect source material before drawing conclusions.
+
+### Tests
+
+Use a disposable local PostgreSQL database with both extensions, Python 3.12 and a C++ build toolchain. From backend, install requirements plus llama-cpp-python==0.3.8 and pytest, set DATABASE_URL to that local database and run python models.py followed by python -m pytest -q. Leave OLLAMA_BASE_URL unset for the default inference tests. Tests create two random accounts, verify isolation and clean them up, leaving public seed data. From frontend run npm ci and npm run build for the production export.

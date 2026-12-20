@@ -14,10 +14,7 @@ interface FileUploaderProps {
   onUploadSuccess?: (uploaded: FileUpload[]) => void;
 }
 
-export const FileUploader: React.FC<FileUploaderProps> = ({
-  workspaces = [],
-  onUploadSuccess,
-}) => {
+export const FileUploader: React.FC<FileUploaderProps> = ({ workspaces = [], onUploadSuccess }) => {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -35,7 +32,8 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    onDropRejected:()=>setError('Check the file format and 8 MB limit.'), maxSize:8388608,
+    onDropRejected: () => setError('Check the file format and 8 MB limit.'),
+    maxSize: 8388608,
     accept: {
       'application/pdf': ['.pdf'],
       'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
@@ -101,7 +99,8 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
     <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
       <h3 className="text-base font-semibold text-slate-900">Universal File Upload</h3>
       <p className="mt-1 text-xs text-slate-500">
-        Upload government reports, policy PDFs, land statistics CSVs, multi-sheet Excel files, or GeoJSON boundaries.
+        Upload government reports, policy PDFs, land statistics CSVs, multi-sheet Excel files, or GeoJSON
+        boundaries.
       </p>
 
       {/* Drag & Drop Area */}
@@ -119,7 +118,8 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
           Drag & drop files here, or <span className="text-blue-700 underline">browse</span>
         </p>
         <p className="mt-1 text-xs text-slate-400">
-          Supports PDF, DOCX, TXT, CSV, XLSX, XLS, JSON, GeoJSON, Shapefile (ZIP) · 8 MB each · 5 files per batch · GIS imports use attributes only
+          Supports PDF, DOCX, TXT, CSV, XLSX, XLS, JSON, GeoJSON, Shapefile (ZIP) · 8 MB each · 5 files
+          per batch · GIS imports use attributes only
         </p>
       </div>
 
@@ -164,7 +164,6 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
               onChange={(e) => setTitle(e.target.value)}
             />
           )}
-
           <Select
             label="Category"
             value={category}
@@ -177,34 +176,36 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
               { label: 'Survey & Revenue Courts', value: 'Survey' },
             ]}
           />
-
           {workspaces.length > 0 && (
             <Select
               label="Research Workspace"
               value={workspaceId}
               onChange={(e) => setWorkspaceId(e.target.value)}
               options={[
-                { label: 'None (Global)', value: '' },
+                { label: 'Default workspace', value: '' },
                 ...workspaces.map((w) => ({ label: w.name, value: w.id })),
               ]}
             />
           )}
-
-          <Input
-            label="Official Source URL (Optional)"
-            placeholder="e.g. https://dilrmp.gov.in/reports/..."
-            value={sourceUrl}
-            onChange={(e) => setSourceUrl(e.target.value)}
-          />
-
-          <div className="sm:col-span-2">
-            <Input
-              label="Description / Provenance Notes"
-              placeholder="Optional background on this report or dataset"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
+          {selectedFiles.length === 1 && (
+            <>
+              {' '}
+              <Input
+                label="Official Source URL (Optional)"
+                placeholder="e.g. https://dilrmp.gov.in/reports/..."
+                value={sourceUrl}
+                onChange={(e) => setSourceUrl(e.target.value)}
+              />
+              <div className="sm:col-span-2">
+                <Input
+                  label="Description / Provenance Notes"
+                  placeholder="Optional background on this report or dataset"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </div>
+            </>
+          )}{' '}
         </div>
       )}
 
@@ -227,7 +228,9 @@ export const FileUploader: React.FC<FileUploaderProps> = ({
       {selectedFiles.length > 0 && (
         <div className="mt-5 flex justify-end">
           <Button onClick={handleUpload} loading={uploading}>
-            {uploading ? 'Processing & Ingesting...' : `Upload & Process ${selectedFiles.length} File${selectedFiles.length > 1 ? 's' : ''}`}
+            {uploading
+              ? 'Processing & Ingesting...'
+              : `Upload & Process ${selectedFiles.length} File${selectedFiles.length > 1 ? 's' : ''}`}
           </Button>
         </div>
       )}

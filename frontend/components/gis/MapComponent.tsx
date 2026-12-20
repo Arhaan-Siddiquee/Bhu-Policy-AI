@@ -8,7 +8,8 @@ import type { MapDataResponse } from '@/types';
 const LeafletMap = dynamic(
   async () => {
     const L = await import('leaflet');
-    const { MapContainer, TileLayer, GeoJSON, CircleMarker, Popup, useMap } = await import('react-leaflet');
+    const { MapContainer, TileLayer, GeoJSON, CircleMarker, Popup, useMap } =
+      await import('react-leaflet');
 
     // Helper color scale for choropleth
     const getColor = (value: number | null | undefined, breaks?: number[]) => {
@@ -61,17 +62,17 @@ const LeafletMap = dynamic(
         };
       };
 
-      const onEachFeature = (feature: GeoJSON.Feature, layer: import("leaflet").Layer) => {
+      const onEachFeature = (feature: GeoJSON.Feature, layer: import('leaflet').Layer) => {
         const props = feature?.properties || {};
         const val = props.value !== null && props.value !== undefined ? props.value : 'No data';
 
         layer.bindTooltip(
           `<div class="text-xs font-sans"><strong>${props.name || 'Region'}</strong><br/>Value: ${val}</div>`,
-          { sticky: true }
+          { sticky: true },
         );
 
         layer.on({
-          mouseover: (e: import("leaflet").LeafletEvent) => {
+          mouseover: (e: import('leaflet').LeafletEvent) => {
             const l = e.target;
             l.setStyle({
               weight: 3,
@@ -80,7 +81,7 @@ const LeafletMap = dynamic(
             });
             if (l.bringToFront) l.bringToFront();
           },
-          mouseout: (e: import("leaflet").LeafletEvent) => {
+          mouseout: (e: import('leaflet').LeafletEvent) => {
             const l = e.target;
             l.setStyle(geojsonStyle(feature));
           },
@@ -93,12 +94,10 @@ const LeafletMap = dynamic(
       };
 
       const polygonFeatures = (mapData.features || []).filter(
-        (f) => f.geometry?.type === 'Polygon' || f.geometry?.type === 'MultiPolygon'
+        (f) => f.geometry?.type === 'Polygon' || f.geometry?.type === 'MultiPolygon',
       );
 
-      const pointFeatures = (mapData.features || []).filter(
-        (f) => f.geometry?.type === 'Point'
-      );
+      const pointFeatures = (mapData.features || []).filter((f) => f.geometry?.type === 'Point');
 
       const collectionForPolygons = {
         type: 'FeatureCollection',
@@ -121,7 +120,10 @@ const LeafletMap = dynamic(
 
           {polygonFeatures.length > 0 && (
             <GeoJSON
-              key={JSON.stringify(polygonFeatures.map(f=>f.properties.value))+JSON.stringify(mapData.breaks)}
+              key={
+                JSON.stringify(polygonFeatures.map((f) => f.properties.value)) +
+                JSON.stringify(mapData.breaks)
+              }
               data={collectionForPolygons as unknown as GeoJSON.FeatureCollection}
               style={geojsonStyle}
               onEachFeature={onEachFeature}
@@ -171,7 +173,7 @@ const LeafletMap = dynamic(
         Loading Leaflet Map...
       </div>
     ),
-  }
+  },
 );
 
 interface MapComponentProps {
@@ -179,9 +181,6 @@ interface MapComponentProps {
   onSelectRegion: (properties: MapDataResponse['features'][number]['properties']) => void;
 }
 
-export const MapComponent: React.FC<MapComponentProps> = ({
-  mapData,
-  onSelectRegion,
-}) => {
+export const MapComponent: React.FC<MapComponentProps> = ({ mapData, onSelectRegion }) => {
   return <LeafletMap mapData={mapData} onSelectRegion={onSelectRegion} />;
 };

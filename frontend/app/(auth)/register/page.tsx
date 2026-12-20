@@ -70,7 +70,9 @@ export default function RegisterPage() {
 
         <Input
           label="Password (min 8 characters)"
-          type="password" minLength={8} autoComplete="new-password"
+          type="password"
+          minLength={8}
+          autoComplete="new-password"
           required
           placeholder="••••••••"
           value={password}

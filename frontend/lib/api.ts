@@ -15,7 +15,6 @@ import type {
   ResearchQuery,
   ResearchResponse,
   Conversation,
-  Citation,
   Region,
   GeoIndicator,
   Observation,
@@ -26,7 +25,9 @@ import type {
   Workspace,
 } from '@/types';
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? (process.env.NODE_ENV === 'development' ? 'http://localhost:8000' : '');
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL ??
+  (process.env.NODE_ENV === 'development' ? 'http://localhost:8000' : '');
 
 // ---- helpers ----
 
@@ -68,7 +69,9 @@ async function handleResponse<T>(res: Response): Promise<T> {
     let detail = `Request failed with status ${res.status}`;
     try {
       const body = await res.json();
-      detail = Array.isArray(body.detail) ? body.detail.map((e: {msg:string})=>e.msg).join(', ') : body.detail ?? body.message ?? detail;
+      detail = Array.isArray(body.detail)
+        ? body.detail.map((e: { msg: string }) => e.msg).join(', ')
+        : (body.detail ?? body.message ?? detail);
     } catch {
       // ignore parse errors
     }
@@ -112,7 +115,7 @@ async function del<T = void>(path: string): Promise<T> {
 
 export const auth = {
   async login(data: LoginRequest): Promise<TokenResponse> {
-    return post<TokenResponse>('/api/auth/login',data);
+    return post<TokenResponse>('/api/auth/login', data);
   },
 
   async register(data: RegisterRequest): Promise<TokenResponse> {
@@ -125,7 +128,7 @@ export const auth = {
 
   logout() {
     if (typeof window !== 'undefined') {
-      void post('/api/auth/logout').catch(()=>undefined);
+      void post('/api/auth/logout').catch(() => undefined);
       localStorage.removeItem('access_token');
     }
   },
@@ -328,12 +331,17 @@ export const files = {
     return get(`/api/files/${id}/status`);
   },
 
-  async download(id: string,name:string) {
-    const res=await fetch(BASE_URL+'/api/files/'+id+'/download',{headers: authHeadersMultipart()});
+  async download(id: string, name: string) {
+    const res = await fetch(BASE_URL + '/api/files/' + id + '/download', {
+      headers: authHeadersMultipart(),
+    });
     if (!res.ok) throw new Error('Download failed');
-    const url=URL.createObjectURL(await res.blob());
-    const a=document.createElement('a'); a.href=url; a.download=name; a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
   },
 };
 
@@ -351,7 +359,6 @@ export const research = {
   async getConversation(id: string): Promise<Conversation> {
     return get<Conversation>(`/api/research/conversations/${id}`);
   },
-
 };
 
 // ---- Datasets ----
@@ -407,8 +414,16 @@ export const geo = {
   },
 
   async getMapData(
-    param: string | { indicator_id?: string; reporting_period?: string; period?: string; classification?: string; level?: string },
-    period?: string
+    param:
+      | string
+      | {
+          indicator_id?: string;
+          reporting_period?: string;
+          period?: string;
+          classification?: string;
+          level?: string;
+        },
+    period?: string,
   ): Promise<MapDataResponse> {
     const qp: Record<string, string> = {};
     if (typeof param === 'string') {
@@ -455,7 +470,6 @@ export const dashboard = {
   async getSummary(): Promise<DashboardSummary> {
     return get<DashboardSummary>('/api/dashboard/summary');
   },
-
 };
 
 // ---- Sources ----
@@ -464,7 +478,6 @@ export const sources = {
   async list(): Promise<DataSource[]> {
     return get<DataSource[]>('/api/sources');
   },
-
 };
 
 // ---- Scenarios ----
@@ -508,12 +521,11 @@ export const workspaces = {
   async create(data: { name: string; description: string }): Promise<Workspace> {
     return post<Workspace>('/api/workspaces', data);
   },
-
 };
 
 export const api = {
-  health:()=>get<Record<string,string|number|boolean>>('/api/health'),
-  admin:()=>get<Record<string,number>>('/api/admin'),
+  health: () => get<Record<string, string | number | boolean>>('/api/health'),
+  admin: () => get<Record<string, number>>('/api/admin'),
   auth,
   files,
   research,

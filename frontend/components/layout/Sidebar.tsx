@@ -7,7 +7,6 @@ import clsx from 'clsx';
 import {
   LayoutDashboard,
   Bot,
-  FileText,
   Database,
   MapPin,
   Sliders,
@@ -35,7 +34,7 @@ export const Sidebar: React.FC = () => {
   const { user } = useAuth();
 
   return (
-    <aside className="w-64 shrink-0 border-r border-slate-200 bg-white min-h-screen flex flex-col">
+    <aside className="w-full lg:w-64 shrink-0 border-r border-slate-200 bg-white lg:min-h-screen flex flex-col">
       {/* Brand Header */}
       <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-6 bg-slate-900 text-white">
         <div className="flex h-8 w-8 items-center justify-center rounded bg-blue-700 font-bold text-white shadow-sm">
@@ -48,8 +47,8 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* Navigation Links */}
-      <nav className="flex-1 space-y-1 p-4 overflow-y-auto">
-        <div className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+      <nav className="max-lg:flex max-lg:overflow-x-auto max-lg:whitespace-nowrap flex-1 lg:space-y-1 p-2 lg:p-4">
+        <div className="hidden lg:block mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
           Platform Modules
         </div>
         {navItems.map((item) => {
@@ -65,7 +64,7 @@ export const Sidebar: React.FC = () => {
                 'flex items-center gap-3 rounded-md px-3 py-2 text-xs font-medium transition-colors',
                 isActive
                   ? 'bg-blue-50 text-blue-800 font-semibold border-l-4 border-blue-700'
-                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
               )}
             >
               <Icon className={clsx('h-4 w-4', isActive ? 'text-blue-700' : 'text-slate-400')} />
@@ -76,7 +75,7 @@ export const Sidebar: React.FC = () => {
       </nav>
 
       {/* Footer Info */}
-      <div className="border-t border-slate-200 p-4 bg-slate-50 text-[11px] text-slate-500">
+      <div className="hidden lg:block border-t border-slate-200 p-4 bg-slate-50 text-[11px] text-slate-500">
         <p className="font-semibold text-slate-700">Major Project CSE</p>
         <p className="text-[10px] text-slate-400">MiniLM • pgvector • PostGIS</p>
       </div>

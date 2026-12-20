@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { LogOut, User as UserIcon } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 
 export const Header: React.FC = () => {

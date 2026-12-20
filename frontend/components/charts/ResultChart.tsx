@@ -19,19 +19,13 @@ interface ResultChartProps {
   title?: string;
 }
 
-export const ResultChart: React.FC<ResultChartProps> = ({
-  data,
-  type = 'bar',
-  title,
-}) => {
+export const ResultChart: React.FC<ResultChartProps> = ({ data, type = 'bar', title }) => {
   if (!data || data.length === 0) return null;
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-4 my-3 shadow-xs">
       {title && (
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-3">
-          {title}
-        </h4>
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-700 mb-3">{title}</h4>
       )}
       <div className="h-60 w-full">
         <ResponsiveContainer width="100%" height="100%">

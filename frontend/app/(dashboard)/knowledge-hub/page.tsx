@@ -12,16 +12,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { FileUploader } from '@/components/ui/FileUploader';
 import { api } from '@/lib/api';
 import type { FileUpload, FileStatus, Workspace, FilePreviewResponse } from '@/types';
-import {
-  Search,
-  RotateCcw,
-  Trash2,
-  Eye,
-  FileText,
-  Filter,
-  CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react';
+import { RotateCcw, Trash2, Eye, FileText, AlertTriangle } from 'lucide-react';
 
 export default function KnowledgeHubPage() {
   const [files, setFiles] = useState<FileUpload[]>([]);
@@ -34,7 +25,7 @@ export default function KnowledgeHubPage() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const fetchFiles = async () => {
+  const fetchFiles = React.useCallback(async () => {
     try {
       const res = await api.files.list({
         search: search || undefined,
@@ -42,29 +33,36 @@ export default function KnowledgeHubPage() {
         category: categoryFilter || undefined,
       });
       setFiles(res.items);
-    } catch (err) {
-      setActionError("Could not load files or workspaces.");
+    } catch {
+      setActionError('Could not load files or workspaces.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [search, statusFilter, categoryFilter]);
 
   const fetchWorkspaces = async () => {
     try {
       const ws = await api.workspaces.list();
       setWorkspaces(ws);
-    } catch (err) {
-      setActionError("Could not load files or workspaces.");
+    } catch {
+      setActionError('Could not load files or workspaces.');
     }
   };
 
   useEffect(() => {
     fetchWorkspaces();
-    fetchFiles();
-  }, [search, statusFilter, categoryFilter]);
+  }, []);
+  useEffect(() => {
+    const timer = setTimeout(fetchFiles, 200);
+    return () => clearTimeout(timer);
+  }, [fetchFiles]);
 
   const handleDelete = async (fileId: string) => {
-    if (!confirm('Are you sure you want to delete this file and all its associated indexed passages?')) {
+    if (
+      !confirm(
+        'Are you sure you want to delete this file and its indexed passages and linked chat turns?',
+      )
+    ) {
       return;
     }
     try {
@@ -81,7 +79,7 @@ export default function KnowledgeHubPage() {
     try {
       const p = await api.files.preview(fileId);
       setSelectedPreview(p);
-    } catch (err) {
+    } catch {
       setActionError('Preview could not be generated yet.');
     } finally {
       setPreviewLoading(false);
@@ -96,21 +94,19 @@ export default function KnowledgeHubPage() {
           Knowledge Hub / Document Intelligence
         </h2>
         <p className="mt-1 text-xs text-slate-500">
-          Upload, manage, and inspect research papers, government reports, cadastral maps, and tabular land statistics.
+          Upload, manage, and inspect research papers, government reports, cadastral maps, and tabular
+          land statistics.
         </p>
       </div>
 
       {/* Unified Universal File Uploader */}
-      <FileUploader
-        workspaces={workspaces}
-        onUploadSuccess={() => fetchFiles()}
-      />
+      <FileUploader workspaces={workspaces} onUploadSuccess={() => fetchFiles()} />
 
       {/* Filter and Search Bar */}
       <Card>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Input
-            placeholder="Search by filename or title..."
+            placeholder="Search titles and document text…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -133,6 +129,7 @@ export default function KnowledgeHubPage() {
               { label: 'Agricultural & Land Use', value: 'Agriculture' },
               { label: 'Policy Guidelines & Acts', value: 'Policy' },
               { label: 'Geospatial & Boundaries', value: 'Geospatial' },
+              { label: 'Survey & Revenue Courts', value: 'Survey' },
             ]}
           />
         </div>
@@ -143,7 +140,9 @@ export default function KnowledgeHubPage() {
         <div className="flex items-center gap-2 rounded bg-rose-50 p-3 text-xs text-rose-700 border border-rose-200">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>{actionError}</span>
-          <button onClick={() => setActionError(null)} className="ml-auto text-rose-500 font-bold">✕</button>
+          <button onClick={() => setActionError(null)} className="ml-auto text-rose-500 font-bold">
+            ✕
+          </button>
         </div>
       )}
 
@@ -193,11 +192,16 @@ export default function KnowledgeHubPage() {
                     </td>
                     <td className="py-3 px-4 uppercase font-bold text-slate-500">{f.file_type}</td>
                     <td className="py-3 px-4 text-slate-600">{f.category || 'General'}</td>
-                    <td className="py-3 px-4 text-slate-500">{(f.file_size / 1024 / 1024).toFixed(2)} MB</td>
+                    <td className="py-3 px-4 text-slate-500">
+                      {(f.file_size / 1024 / 1024).toFixed(2)} MB
+                    </td>
                     <td className="py-3 px-4">
                       <Badge status={f.status}>{f.status}</Badge>
                       {f.error_message && (
-                        <p className="mt-1 text-[10px] text-red-600 max-w-xs truncate" title={f.error_message}>
+                        <p
+                          className="mt-1 text-[10px] text-red-600 max-w-xs truncate"
+                          title={f.error_message}
+                        >
                           {f.error_message}
                         </p>
                       )}
@@ -214,15 +218,29 @@ export default function KnowledgeHubPage() {
                         >
                           <Eye className="h-4 w-4" />
                         </button>
-                        <button className="text-xs text-blue-700" onClick={()=>api.files.download(f.id,f.original_filename).catch(()=>setActionError("Download failed"))}>Download</button>
-                        {f.shared ? <span className="text-xs px-2">Public</span> : <>
                         <button
-                          onClick={() => handleDelete(f.id)}
-                          title="Delete File"
-                          className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          className="text-xs text-blue-700"
+                          onClick={() =>
+                            api.files
+                              .download(f.id, f.original_filename)
+                              .catch(() => setActionError('Download failed'))
+                          }
                         >
-                          <Trash2 className="h-4 w-4" />
-                        </button></>}
+                          Download
+                        </button>
+                        {f.shared ? (
+                          <span className="text-xs px-2">Public</span>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => handleDelete(f.id)}
+                              title="Delete File"
+                              className="rounded p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -276,7 +294,9 @@ export default function KnowledgeHubPage() {
                     <thead className="bg-slate-100 text-slate-700 font-semibold">
                       <tr>
                         {selectedPreview.columns?.map((c: string) => (
-                          <th key={c} className="p-2 border-b border-slate-200">{c}</th>
+                          <th key={c} className="p-2 border-b border-slate-200">
+                            {c}
+                          </th>
                         ))}
                       </tr>
                     </thead>

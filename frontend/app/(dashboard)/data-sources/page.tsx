@@ -2,25 +2,16 @@
 
 import React, { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/Card';
-import { Button } from '@/components/ui/Button';
+
 import { Badge } from '@/components/ui/Badge';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { api } from '@/lib/api';
 import type { DataSource } from '@/types';
-import {
-  Server,
-  ExternalLink,
-  RefreshCw,
-  AlertCircle,
-  CheckCircle2,
-  Lock,
-  UploadCloud,
-} from 'lucide-react';
+import { Server, ExternalLink } from 'lucide-react';
 
 export default function DataSourcesPage() {
   const [sources, setSources] = useState<DataSource[]>([]);
   const [loading, setLoading] = useState(true);
-
 
   const fetchSources = async () => {
     try {
@@ -60,7 +51,8 @@ export default function DataSourcesPage() {
       <div className="border-b border-slate-200 pb-5">
         <h2 className="text-xl font-bold text-slate-900 tracking-tight">Data sources and attribution</h2>
         <p className="mt-1 text-xs text-slate-500">
-          Documented public land records repositories, cadastral geoportals, and thematic boundary services.
+          Documented public land records repositories, cadastral geoportals, and thematic boundary
+          services.
         </p>
       </div>
 
@@ -99,11 +91,18 @@ export default function DataSourcesPage() {
                   </p>
 
                   <div className="mt-3 flex flex-wrap gap-4 text-[11px] text-slate-500">
-                    <span>Integration: <strong className="uppercase text-slate-700">{src.integration_method}</strong></span>
-                    <span>Last Reporting Period: <strong className="text-slate-700">{src.last_reporting_period || 'Annual 2023-24'}</strong></span>
+                    <span>
+                      Integration:{' '}
+                      <strong className="uppercase text-slate-700">{src.integration_method}</strong>
+                    </span>
+                    <span>
+                      Last Reporting Period:{' '}
+                      <strong className="text-slate-700">
+                        {src.last_reporting_period || 'Annual 2023-24'}
+                      </strong>
+                    </span>
                   </div>
                 </div>
-
               </div>
             </Card>
           ))}

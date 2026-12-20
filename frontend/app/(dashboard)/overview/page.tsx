@@ -9,31 +9,34 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FileUploader } from '@/components/ui/FileUploader';
 import { api } from '@/lib/api';
-import type { DashboardSummary, FileUpload } from '@/types';
-import {
-  FileText,
-  Database,
-  UploadCloud,
-  Layers,
-  ArrowRight,
-  ShieldCheck,
-  TrendingUp,
-  MapPin,
-  Bot,
-} from 'lucide-react';
+import type { DashboardSummary } from '@/types';
+import { FileText, Database, UploadCloud, Layers, ArrowRight, MapPin, Bot } from 'lucide-react';
 
 export default function OverviewDashboardPage() {
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [showUploader, setShowUploader] = useState(false);
 
-  const [coverage,setCoverage]=useState<{name:string;value:number}[]>([]);
+  const [coverage, setCoverage] = useState<{ name: string; value: number }[]>([]);
   const fetchSummary = async () => {
     try {
       const data = await api.dashboard.getSummary();
       setSummary(data);
-      const map=await api.geo.getMapData('card');
-      setCoverage(map.features.filter(f=>['Gujarat','Punjab','Karnataka','Madhya Pradesh','Uttar Pradesh','Maharashtra'].includes(f.properties.name || '')).map(f=>({name:String(f.properties.name),value:Number(f.properties.value)})));
+      const map = await api.geo.getMapData('card');
+      setCoverage(
+        map.features
+          .filter((f) =>
+            [
+              'Gujarat',
+              'Punjab',
+              'Karnataka',
+              'Madhya Pradesh',
+              'Uttar Pradesh',
+              'Maharashtra',
+            ].includes(f.properties.name || ''),
+          )
+          .map((f) => ({ name: String(f.properties.name), value: Number(f.properties.value) })),
+      );
     } catch (err) {
       console.error(err);
     } finally {
@@ -122,7 +125,9 @@ export default function OverviewDashboardPage() {
           return (
             <Card key={kpi.title} className="hover:border-slate-300 transition-colors">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">{kpi.title}</p>
+                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                  {kpi.title}
+                </p>
                 <div className={`p-2 rounded-md ${kpi.color}`}>
                   <Icon className="h-4 w-4" />
                 </div>
@@ -146,7 +151,8 @@ export default function OverviewDashboardPage() {
               <ArrowRight className="h-4 w-4 text-slate-400" />
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Query uploaded PDF reports, compare multi-document evidence, and synthesize findings grounded in source pages.
+              Query uploaded PDF reports, compare multi-document evidence, and synthesize findings
+              grounded in source pages.
             </p>
           </Card>
         </Link>
@@ -161,7 +167,7 @@ export default function OverviewDashboardPage() {
               <ArrowRight className="h-4 w-4 text-slate-400" />
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Analyze CSV/Excel datasets using verified calculations (digitization rates, year-over-year changes, aggregations).
+              Analyze CSV/Excel datasets using verified calculations (rankings, averages and sums).
             </p>
           </Card>
         </Link>
@@ -176,15 +182,31 @@ export default function OverviewDashboardPage() {
               <ArrowRight className="h-4 w-4 text-slate-400" />
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Visualize land governance indicators across state and district boundaries using interactive choropleth maps.
+              Visualize land governance indicators across selected state boundaries using interactive
+              choropleth maps.
             </p>
           </Card>
         </Link>
       </div>
 
-      <Card title="SVAMITVA coverage · 4 August 2026" subtitle="Share of notified villages where property cards were prepared. Selected states from PIB Annexure I.">
-        <div className="space-y-3 text-xs">{coverage.map(r=><div key={r.name} className="grid grid-cols-[120px_1fr_60px] items-center gap-2"><span>{r.name}</span><div className="h-2 bg-slate-100 rounded"><div className="h-2 rounded bg-blue-700" style={{width:r.value+'%'}}/></div><b>{r.value}%</b></div>)}</div>
-        <Link className="block mt-4 text-xs text-blue-700" href="/geoinsights">Explore all 22 states on the map →</Link>
+      <Card
+        title="SVAMITVA coverage · 4 August 2026"
+        subtitle="Share of notified villages where property cards were prepared. Selected states from PIB Annexure I."
+      >
+        <div className="space-y-3 text-xs">
+          {coverage.map((r) => (
+            <div key={r.name} className="grid grid-cols-[120px_1fr_60px] items-center gap-2">
+              <span>{r.name}</span>
+              <div className="h-2 bg-slate-100 rounded">
+                <div className="h-2 rounded bg-blue-700" style={{ width: r.value + '%' }} />
+              </div>
+              <b>{r.value}%</b>
+            </div>
+          ))}
+        </div>
+        <Link className="block mt-4 text-xs text-blue-700" href="/geoinsights">
+          Explore all 22 states on the map →
+        </Link>
       </Card>
       {/* Recent Uploads Table */}
       <Card
@@ -198,7 +220,7 @@ export default function OverviewDashboardPage() {
           </Link>
         }
       >
-        {(!summary?.recent_uploads || summary.recent_uploads.length === 0) ? (
+        {!summary?.recent_uploads || summary.recent_uploads.length === 0 ? (
           <EmptyState
             title="No Files Uploaded Yet"
             description="Upload official government reports (PDF), land records statistics (CSV/Excel), or GeoJSON boundaries to begin analysis."
@@ -225,8 +247,12 @@ export default function OverviewDashboardPage() {
                       {file.title || file.original_filename}
                     </td>
                     <td className="py-3 px-4 text-slate-600">{file.category || 'General'}</td>
-                    <td className="py-3 px-4 uppercase font-semibold text-slate-500">{file.file_type}</td>
-                    <td className="py-3 px-4 text-slate-500">{(file.file_size / 1024 / 1024).toFixed(2)} MB</td>
+                    <td className="py-3 px-4 uppercase font-semibold text-slate-500">
+                      {file.file_type}
+                    </td>
+                    <td className="py-3 px-4 text-slate-500">
+                      {(file.file_size / 1024 / 1024).toFixed(2)} MB
+                    </td>
                     <td className="py-3 px-4">
                       <Badge status={file.status}>{file.status}</Badge>
                     </td>

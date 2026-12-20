@@ -212,7 +212,25 @@ def generate(question, citations):
         # Generate verbatim, bounded sentences so small CPU models cannot invent figures.
         options = []
         for i, c in enumerate(citations, 1):
-            for s in re.split(r"(?<=[.!?])\s+", c["citation_text"])[:2]:
+            sentences = re.split(r"(?<=[.!?])\s+", c["citation_text"])[:2]
+            # Keep the primary sentence. Allow adjacent context only when it
+            # carries a question term or a requested numeric result.
+            for pos, s in enumerate(sentences):
+                numeric = re.search(
+                    r"\b(how many|how much|when|year)\b", question, re.I
+                )
+                if (
+                    pos
+                    and not terms(question) & terms(s)
+                    and not (numeric and re.search(r"\d", s))
+                ):
+                    continue
+                if (
+                    numeric
+                    and any(re.search(r"\d", x) for x in sentences)
+                    and not re.search(r"\d", s)
+                ):
+                    continue
                 if s and len(s) <= 360:
                     options.append(f"{s} [{i}]")
         if not options:

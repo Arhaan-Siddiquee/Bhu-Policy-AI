@@ -98,7 +98,11 @@ def ask(p: Ask, db=Depends(database), user=Depends(current)):
         try:
             out = analytics.analyse(ds, p.question)
         except HTTPException as e:
-            if data_only or p.analysis_scope == "selected_files" and not cites:
+            if data_only or (
+                p.analysis_scope == "selected_files"
+                and not cites
+                and len(dsids) == len(ids)
+            ):
                 answers.append(ds["name"] + " — " + e.detail)
             continue
         cites.append(

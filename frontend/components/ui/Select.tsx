@@ -14,14 +14,7 @@ interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   error?: string;
 }
 
-export const Select: React.FC<SelectProps> = ({
-  label,
-  options,
-  error,
-  className,
-  id,
-  ...props
-}) => {
+export const Select: React.FC<SelectProps> = ({ label, options, error, className, id, ...props }) => {
   const generatedId = React.useId();
   const selectId = id || props.name || generatedId;
 
@@ -42,7 +35,7 @@ export const Select: React.FC<SelectProps> = ({
           error
             ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
             : 'border-slate-300 focus:border-blue-600 focus:ring-blue-600',
-          className
+          className,
         )}
         {...props}
       >

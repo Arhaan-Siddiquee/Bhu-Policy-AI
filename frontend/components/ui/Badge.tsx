@@ -11,12 +11,7 @@ interface BadgeProps {
   className?: string;
 }
 
-export const Badge: React.FC<BadgeProps> = ({
-  children,
-  variant = 'default',
-  status,
-  className,
-}) => {
+export const Badge: React.FC<BadgeProps> = ({ children, variant = 'default', status, className }) => {
   let effectiveVariant = variant;
 
   if (status) {
@@ -56,7 +51,7 @@ export const Badge: React.FC<BadgeProps> = ({
       className={clsx(
         'inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium uppercase tracking-wider',
         styles[effectiveVariant],
-        className
+        className,
       )}
     >
       {children}

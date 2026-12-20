@@ -9,14 +9,7 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   helperText?: string;
 }
 
-export const Input: React.FC<InputProps> = ({
-  label,
-  error,
-  helperText,
-  className,
-  id,
-  ...props
-}) => {
+export const Input: React.FC<InputProps> = ({ label, error, helperText, className, id, ...props }) => {
   const generatedId = React.useId();
   const inputId = id || props.name || generatedId;
 
@@ -37,14 +30,12 @@ export const Input: React.FC<InputProps> = ({
           error
             ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
             : 'border-slate-300 focus:border-blue-600 focus:ring-blue-600',
-          className
+          className,
         )}
         {...props}
       />
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
-      {helperText && !error && (
-        <p className="mt-1 text-xs text-slate-500">{helperText}</p>
-      )}
+      {helperText && !error && <p className="mt-1 text-xs text-slate-500">{helperText}</p>}
     </div>
   );
 };

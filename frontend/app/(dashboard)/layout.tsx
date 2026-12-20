@@ -6,11 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 
-export default function AppDashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AppDashboardLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
   const router = useRouter();
 

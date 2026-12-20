@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BookOpen, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Citation } from '@/types';
 
 export const CitationCard: React.FC<{ citation: Citation }> = ({ citation }) => {
@@ -27,16 +27,23 @@ export const CitationCard: React.FC<{ citation: Citation }> = ({ citation }) => 
         </button>
       </div>
 
-      <p className="mt-1 text-slate-600 line-clamp-2 italic">
-        &ldquo;{citation.citation_text}&rdquo;
-      </p>
+      <p className="mt-1 text-slate-600 line-clamp-2 italic">&ldquo;{citation.citation_text}&rdquo;</p>
 
       {expanded && (
         <div className="mt-2 border-t border-blue-200/60 pt-2 text-slate-700">
           <p className="font-mono text-[11px] leading-relaxed whitespace-pre-wrap">
             {citation.citation_text}
           </p>
-          {citation.source_url && <a className="text-blue-700 underline" href={citation.source_url} target="_blank" rel="noopener noreferrer">Open source</a>}
+          {citation.source_url && (
+            <a
+              className="text-blue-700 underline"
+              href={citation.source_url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open source
+            </a>
+          )}
           <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500 font-medium">
             <span>Retrieval Relevance Score: {citation.relevance_score.toFixed(4)}</span>
             <span className="uppercase text-slate-600 font-medium">{citation.citation_type}</span>

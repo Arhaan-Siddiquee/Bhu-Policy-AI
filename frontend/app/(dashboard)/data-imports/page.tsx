@@ -3,23 +3,14 @@
 import React, { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
+
 import { Input } from '@/components/ui/Input';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { ResultChart } from '@/components/charts/ResultChart';
 import { api } from '@/lib/api';
 import type { Dataset, DatasetProfile, AnalysisResult } from '@/types';
-import {
-  Database,
-  Search,
-  Download,
-  Calculator,
-  Table as TableIcon,
-  BarChart3,
-  CheckCircle2,
-  AlertCircle,
-} from 'lucide-react';
+import { Database, Download } from 'lucide-react';
 
 export default function DataImportsPage() {
   const [datasets, setDatasets] = useState<Dataset[]>([]);
@@ -91,7 +82,7 @@ export default function DataImportsPage() {
       a.href = url;
       a.download = `${profile?.dataset.name || 'dataset'}.csv`;
       a.click();
-    } catch (err) {
+    } catch {
       alert('Export failed.');
     }
   };
@@ -105,7 +96,8 @@ export default function DataImportsPage() {
             Data Intelligence & Tabular Analysis
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            Schema profiling, statistical metrics, and deterministic calculations on uploaded CSV and Excel datasets.
+            Schema profiling, statistical metrics, and deterministic calculations on uploaded CSV and
+            Excel datasets.
           </p>
         </div>
         {selectedDatasetId && (
@@ -145,7 +137,9 @@ export default function DataImportsPage() {
                   <span className="font-semibold text-slate-900 truncate">{d.name}</span>
                 </div>
                 <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-                  <span>{d.row_count} Rows • {d.column_count} Cols</span>
+                  <span>
+                    {d.row_count} Rows • {d.column_count} Cols
+                  </span>
                   <span className="uppercase font-semibold">{d.file_type}</span>
                 </div>
               </div>
@@ -186,7 +180,7 @@ export default function DataImportsPage() {
                       {Boolean(analysisResult.chart_data && analysisResult.chart_data.length > 0) && (
                         <ResultChart
                           data={analysisResult.chart_data || []}
-                          type={analysisResult.chart_type==='line'?'line':'bar'}
+                          type={analysisResult.chart_type === 'line' ? 'line' : 'bar'}
                           title="Computed Indicators"
                         />
                       )}
@@ -198,7 +192,9 @@ export default function DataImportsPage() {
                             <thead className="bg-slate-100 text-slate-700 font-semibold border-b">
                               <tr>
                                 {Object.keys(analysisResult.result_table[0]).map((k) => (
-                                  <th key={k} className="p-2 border-r last:border-r-0">{k}</th>
+                                  <th key={k} className="p-2 border-r last:border-r-0">
+                                    {k}
+                                  </th>
                                 ))}
                               </tr>
                             </thead>
@@ -283,7 +279,10 @@ export default function DataImportsPage() {
                         {profile.sample_rows.map((row, i) => (
                           <tr key={i} className="hover:bg-slate-50">
                             {profile.columns.map((c) => (
-                              <td key={c.name} className="p-2 border-r last:border-r-0 text-slate-700 whitespace-nowrap">
+                              <td
+                                key={c.name}
+                                className="p-2 border-r last:border-r-0 text-slate-700 whitespace-nowrap"
+                              >
                                 {String(row[c.name] ?? '')}
                               </td>
                             ))}
