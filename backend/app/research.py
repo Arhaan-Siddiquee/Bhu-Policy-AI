@@ -60,7 +60,12 @@ def ask(p: Ask, db=Depends(database), user=Depends(current)):
             )
         ids = {r["id"] for r in rows}
     if not ids:
-        raise HTTPException(422, "Select evidence first.")
+        raise HTTPException(
+            422,
+            "This workspace is empty."
+            if p.analysis_scope == "workspace"
+            else "Select evidence first.",
+        )
     ids = list(ids)
     visible = db.execute(
         "SELECT id FROM files WHERE (owner_id=%s OR owner_id IS NULL) AND id=ANY(%s) FOR SHARE",
@@ -139,6 +144,9 @@ def ask(p: Ask, db=Depends(database), user=Depends(current)):
             generation_time_ms=round((time.monotonic() - mid) * 1000),
             total_chunks_retrieved=retrieved,
             analysis_type=p.analysis_scope,
+            workspace_id=str(p.workspace_id)
+            if p.workspace_id and p.analysis_scope == "workspace"
+            else None,
             generator_status=engine,
         ),
     )
@@ -166,7 +174,7 @@ def conversation(cid: UUID, db=Depends(database), user=Depends(current)):
         ).fetchone()
     )
     row["turns"] = db.execute(
-        "SELECT id,question,result AS response FROM turns WHERE conversation_id=%s ORDER BY created_at",
+        "SELECT id,question,file_ids,result AS response FROM turns WHERE conversation_id=%s ORDER BY created_at",
         (cid,),
     ).fetchall()
     return row

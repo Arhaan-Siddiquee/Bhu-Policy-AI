@@ -190,7 +190,8 @@ export interface ResearchResponse {
     retrieval_time_ms: number;
     generation_time_ms: number;
     total_chunks_retrieved: number;
-    analysis_type: string;
+    analysis_type: AnalysisScope;
+    workspace_id?: string | null;
     generator_status?: string;
   };
 }
@@ -207,7 +208,7 @@ export interface Message {
 export interface Conversation {
   id: string;
   title: string;
-  turns?: { id: string; question: string; response: ResearchResponse }[];
+  turns?: { id: string; question: string; file_ids?: string[]; response: ResearchResponse }[];
   created_at: string;
 }
 

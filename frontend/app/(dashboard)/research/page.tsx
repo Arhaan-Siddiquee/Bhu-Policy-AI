@@ -27,6 +27,7 @@ export default function ResearchAssistantPage() {
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>('');
   const [scope, setScope] = useState<AnalysisScope>('selected_files');
 
+  const [restoring, setRestoring] = useState(false);
   const [inputQuery, setInputQuery] = useState('');
   const [chatHistory, setChatHistory] = useState<ChatTurn[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
@@ -63,6 +64,21 @@ export default function ResearchAssistantPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatHistory]);
 
+  const busy = restoring || chatHistory.some((turn) => turn.loading);
+
+  function chooseScope(mode: AnalysisScope) {
+    setScope(mode);
+    if (mode !== 'dataset' && mode !== 'combined') return;
+    const available = files.filter((file) => file.status === 'ready');
+    const ids = available.filter((file) => selectedFileIds.includes(file.id)
+      && (mode !== 'dataset' || !file.is_document));
+    for (const document of mode === 'dataset' ? [false] : [true, false]) {
+      const candidate = available.find((file) => file.is_document === document);
+      if (candidate && !ids.some((file) => file.is_document === document)) ids.push(candidate);
+    }
+    setSelectedFileIds(ids.map((file) => file.id));
+  }
+
   const toggleFile = (fileId: string) => {
     setSelectedFileIds((prev) =>
       prev.includes(fileId) ? prev.filter((id) => id !== fileId) : [...prev, fileId],
@@ -70,7 +86,7 @@ export default function ResearchAssistantPage() {
   };
 
   const selectAllReady = () => {
-    const ready = files.filter((f) => f.status === 'ready').map((f) => f.id);
+    const ready = files.filter((f) => f.status === 'ready' && (scope !== 'dataset' || !f.is_document)).map((f) => f.id);
     setSelectedFileIds(ready);
   };
 
@@ -81,7 +97,7 @@ export default function ResearchAssistantPage() {
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const query = inputQuery.trim();
-    if (!query || chatHistory.some((t) => t.loading)) return;
+    if (!query || busy) return;
 
     if (scope !== 'workspace' && selectedFileIds.length === 0) {
       alert('Please select at least one document or dataset from the left panel.');
@@ -140,7 +156,8 @@ export default function ResearchAssistantPage() {
           <label className="text-[11px] font-semibold text-slate-600">Analysis Mode</label>
           <div className="grid grid-cols-2 gap-1 rounded bg-slate-100 p-1 text-[11px]">
             <button
-              onClick={() => setScope('selected_files')}
+              disabled={busy || !files.length}
+              onClick={() => chooseScope('selected_files')}
               className={`rounded py-1 px-1.5 font-medium transition-colors ${
                 scope === 'selected_files'
                   ? 'bg-white text-blue-800 shadow-xs'
@@ -150,7 +167,8 @@ export default function ResearchAssistantPage() {
               Selected Files
             </button>
             <button
-              onClick={() => setScope('combined')}
+              disabled={busy || !files.length}
+              onClick={() => chooseScope('combined')}
               className={`rounded py-1 px-1.5 font-medium transition-colors ${
                 scope === 'combined'
                   ? 'bg-white text-blue-800 shadow-xs'
@@ -160,7 +178,8 @@ export default function ResearchAssistantPage() {
               Doc + Data
             </button>
             <button
-              onClick={() => setScope('dataset')}
+              disabled={busy || !files.length}
+              onClick={() => chooseScope('dataset')}
               className={`rounded py-1 px-1.5 font-medium transition-colors ${
                 scope === 'dataset'
                   ? 'bg-white text-blue-800 shadow-xs'
@@ -170,7 +189,8 @@ export default function ResearchAssistantPage() {
               Data Analysis
             </button>
             <button
-              onClick={() => setScope('workspace')}
+              disabled={busy || !files.length}
+              onClick={() => chooseScope('workspace')}
               className={`rounded py-1 px-1.5 font-medium transition-colors ${
                 scope === 'workspace'
                   ? 'bg-white text-blue-800 shadow-xs'
@@ -185,12 +205,32 @@ export default function ResearchAssistantPage() {
         <select
           aria-label="Conversation history"
           className="mb-2 text-xs border rounded p-2"
+          disabled={busy || !files.length}
           value={activeConversationId || ''}
           onChange={async (e) => {
             const id = e.target.value;
-            const old = id ? await api.research.getConversation(id) : null;
-            setChatHistory(old?.turns || []);
-            setActiveConversationId(id || null);
+            setRestoring(true);
+            try {
+              const old = id ? await api.research.getConversation(id) : null;
+              const turns = old?.turns || [];
+              const last = turns[turns.length - 1];
+              if (last) {
+                const meta = last.response.metadata;
+                // Older workspace turns lack a workspace ID. Preserve their
+                // exact files instead of widening access to all sources.
+                setScope(meta.analysis_type === 'workspace' && !('workspace_id' in meta)
+                  ? 'selected_files' : meta.analysis_type);
+                setSelectedWorkspaceId(meta.workspace_id || '');
+                setSelectedFileIds(last.file_ids || []);
+              }
+              setChatHistory(turns);
+              setActiveConversationId(id || null);
+              setInputQuery('');
+            } catch (error) {
+              alert(error instanceof Error ? error.message : 'Could not load this conversation.');
+            } finally {
+              setRestoring(false);
+            }
           }}
         >
           <option value="">New conversation</option>
@@ -240,7 +280,7 @@ export default function ResearchAssistantPage() {
               ) : (
                 files.map((file) => {
                   const isSelected = selectedFileIds.includes(file.id);
-                  const isReady = file.status === 'ready';
+                  const isReady = file.status === 'ready' && (scope !== 'dataset' || !file.is_document);
 
                   return (
                     <div
@@ -315,6 +355,7 @@ export default function ResearchAssistantPage() {
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-2 text-xs">
                 <button
+                  disabled={busy || !files.length}
                   onClick={() => {
                     const example = files.find((f) => f.shared && f.is_document);
                     if (example) {
@@ -328,6 +369,7 @@ export default function ResearchAssistantPage() {
                   &ldquo;What is the objective of SVAMITVA?&rdquo;
                 </button>
                 <button
+                  disabled={busy || !files.length}
                   onClick={() => {
                     const example = files.find((f) => f.shared && f.file_type === 'csv');
                     if (example) {
@@ -490,7 +532,7 @@ export default function ResearchAssistantPage() {
           />
           <Button
             type="submit"
-            disabled={!inputQuery.trim() || chatHistory.some((t) => t.loading)}
+            disabled={!inputQuery.trim() || busy}
             className="gap-1.5 px-5"
           >
             <Send className="h-4 w-4" />

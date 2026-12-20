@@ -33,7 +33,7 @@ const LeafletMap = dynamic(
           const geoJsonLayer = L.geoJSON(data as unknown as GeoJSON.FeatureCollection);
           const bounds = geoJsonLayer.getBounds();
           if (bounds.isValid()) {
-            map.fitBounds(bounds, { padding: [20, 20], maxZoom: 8 });
+            map.fitBounds(bounds, { padding: [20, 20], maxZoom: 8, animate: false });
           }
         } catch {
           // ignore fit errors
@@ -108,12 +108,13 @@ const LeafletMap = dynamic(
         <MapContainer
           center={[22.5937, 78.9629]}
           zoom={4.5}
+          zoomAnimation={false}
           scrollWheelZoom={true}
           style={{ height: '100%', width: '100%' }}
         >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
           <AutoFitBounds data={mapData} />

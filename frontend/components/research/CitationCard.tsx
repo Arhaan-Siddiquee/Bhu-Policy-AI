@@ -20,6 +20,8 @@ export const CitationCard: React.FC<{ citation: Citation }> = ({ citation }) => 
           )}
         </div>
         <button
+          aria-label={`Show evidence for ${citation.document_title}`}
+          aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
           className="text-slate-400 hover:text-slate-700 shrink-0"
         >

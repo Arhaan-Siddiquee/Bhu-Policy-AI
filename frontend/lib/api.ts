@@ -128,7 +128,13 @@ export const auth = {
 
   logout() {
     if (typeof window !== 'undefined') {
-      void post('/api/auth/logout').catch(() => undefined);
+      // Capture the current token before clearing browser state. Keep the
+      // revocation request alive if the tab closes during navigation.
+      void fetch(BASE_URL + '/api/auth/logout', {
+        method: 'POST',
+        headers: authHeaders(),
+        keepalive: true,
+      }).catch(() => undefined);
       localStorage.removeItem('access_token');
     }
   },

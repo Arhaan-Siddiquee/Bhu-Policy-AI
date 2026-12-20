@@ -87,6 +87,36 @@ def terms(s):
     }
 
 
+def qualifiers(question):
+    """Retain explicit years and place cues in narrow factual questions."""
+    keys = set(re.findall(r"\b(?:19|20)\d{2}\b", question))
+    for preposition, word in re.findall(r"\b(in|from|for)\s+([\w-]+)", question, re.I):
+        if word.lower() in STOP | {
+            "all",
+            "each",
+            "my",
+            "our",
+            "rural",
+            "terms",
+            "total",
+        }:
+            continue
+        if word.istitle() or (
+            preposition.lower() == "in"
+            and re.search(
+                r"\b(how many|how much|total|average|count|distributed|prepared)\b",
+                question,
+                re.I,
+            )
+        ):
+            keys.add(word.lower())
+    return keys
+
+
+def has_qualifiers(text, keys):
+    return not keys or keys <= set(re.findall(r"[\w-]+", text.lower()))
+
+
 def retrieve(db, owner, ids, question):
     words = terms(question)
     summary = bool(
@@ -106,6 +136,10 @@ def retrieve(db, owner, ids, question):
         (q, " | ".join(sorted(words)) or "summary", owner, ids),
     ).fetchall()
     candidates = []
+    keys = qualifiers(question)
+    broad = summary or bool(
+        re.search(r"\b(compare|contrast|differences?)\b", question, re.I)
+    )
     for r in rows:
         sim = r["sim"]
         common = words & terms(r["content"])
@@ -120,11 +154,27 @@ def retrieve(db, owner, ids, question):
         if not summary and len(words) > 1 and common == {"svamitva"}:
             continue
         sentences = re.split(r"(?<=[.!?])\s+", r["content"])
-        best = max(
-            range(len(sentences)), key=lambda i: len(words & terms(sentences[i]))
-        )
+        eligible = [
+            i for i, sentence in enumerate(sentences) if has_qualifiers(sentence, keys)
+        ]
+        if not eligible:
+            continue
+
+        def relevance(i):
+            sentence = sentences[i]
+            overlap = len(words & terms(sentence))
+            # Prefer a definition when asked what something is or is used for.
+            definition = bool(
+                re.match(r"what (is|are) ", question, re.I)
+                and re.search(r"\b(use|uses|objective|purpose|aim)\b", sentence, re.I)
+            )
+            return overlap, definition
+
+        best = max(eligible, key=relevance)
         excerpt = " ".join(sentences[best : best + 2])[:520]
         score = 0.65 * sim + 0.35 * coverage
+        if len(words) == 1 and relevance(best)[1]:
+            score = min(1.0, score + 0.15)
         candidates.append(
             dict(
                 id=str(r["id"]),
@@ -144,7 +194,9 @@ def retrieve(db, owner, ids, question):
         if c["file_id"] not in seen:
             unique.append(c)
         seen.add(c["file_id"])
-    return (unique + [c for c in candidates if c not in unique])[:4]
+    if broad:
+        return (unique + [c for c in candidates if c not in unique])[:4]
+    return unique[:4]
 
 
 @lru_cache
@@ -213,18 +265,26 @@ def generate(question, citations):
 
         # Generate verbatim, bounded sentences so small CPU models cannot invent figures.
         options = []
+        keys = qualifiers(question)
         for i, c in enumerate(citations, 1):
             sentences = re.split(r"(?<=[.!?])\s+", c["citation_text"])[:2]
             # Keep the primary sentence. Allow adjacent context only when it
             # carries a question term or a requested numeric result.
             for pos, s in enumerate(sentences):
+                if not has_qualifiers(s, keys):
+                    continue
                 numeric = re.search(
                     r"\b(how many|how much|when|year)\b", question, re.I
                 )
                 if (
                     pos
-                    and not terms(question) & terms(s)
-                    and not (numeric and re.search(r"\d", s))
+                    and len(terms(question) & terms(s))
+                    < len(terms(question) & terms(sentences[0]))
+                    and not (
+                        numeric
+                        and re.search(r"\d", s)
+                        and not re.search(r"\d", sentences[0])
+                    )
                 ):
                     continue
                 if (

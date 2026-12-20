@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 
@@ -21,6 +21,7 @@ export default function DataImportsPage() {
 
   const [nlQuery, setNlQuery] = useState('');
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
+  const requestId = useRef(0);
   const [analyzing, setAnalyzing] = useState(false);
 
   useEffect(() => {
@@ -43,33 +44,40 @@ export default function DataImportsPage() {
   useEffect(() => {
     if (!selectedDatasetId) return;
 
+    let cancelled = false;
+    requestId.current++;
+    setAnalyzing(false);
+    setProfile(null);
     async function loadProfile() {
       setProfileLoading(true);
       setAnalysisResult(null);
       try {
         const prof = await api.datasets.getProfile(selectedDatasetId!);
-        setProfile(prof);
+        if (!cancelled) setProfile(prof);
       } catch (err) {
         console.error(err);
       } finally {
-        setProfileLoading(false);
+        if (!cancelled) setProfileLoading(false);
       }
     }
     loadProfile();
+    return () => { cancelled = true; };
   }, [selectedDatasetId]);
 
   const handleRunAnalysis = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!selectedDatasetId || !nlQuery.trim()) return;
 
+    const id = ++requestId.current;
+    setAnalysisResult(null);
     setAnalyzing(true);
     try {
       const res = await api.datasets.analyse(selectedDatasetId, nlQuery.trim());
-      setAnalysisResult(res);
+      if (id === requestId.current) setAnalysisResult(res);
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Analysis could not be computed.');
+      if (id === requestId.current) alert(err instanceof Error ? err.message : 'Analysis could not be computed.');
     } finally {
-      setAnalyzing(false);
+      if (id === requestId.current) setAnalyzing(false);
     }
   };
 

@@ -66,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
-    localStorage.removeItem('access_token');
+    api.auth.logout();
     setUser(null);
     router.push('/login');
   };

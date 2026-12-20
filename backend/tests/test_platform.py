@@ -261,3 +261,87 @@ def test_personal_archive(client, users):
                 assert z.read(match[0]["archive_path"]) == original
             assert b"password_hash" not in z.read("workspaces.json")
             assert headers["Authorization"].encode() not in z.read("research.jsonl")
+
+
+def test_explicit_location_and_metric():
+    from app.analytics import analyse
+    from fastapi import HTTPException
+
+    table = dict(
+        columns_json=["State", "Parcels"],
+        records=[{"State": "Goa", "Parcels": 12}, {"State": "Haryana", "Parcels": 3}],
+    )
+    assert analyse(table, "Total parcels in Goa")["chart_data"][0]["value"] == 12
+    assert analyse(table, "Total parcels")["chart_data"][0]["value"] == 15
+    for question in ("Total parcels in Delhi", "Parcels for Kaveri", "Total loans"):
+        with pytest.raises(HTTPException) as error:
+            analyse(table, question)
+        assert error.value.status_code == 422
+
+
+def test_combined_scope_and_history(client, users):
+    h = users[0][2]
+    ids = [
+        f["id"]
+        for f in client.get("/api/files", headers=h).json()["items"]
+        if f["shared"]
+    ]
+
+    def ask(place):
+        result = client.post(
+            "/api/research/ask",
+            headers=h,
+            json=dict(
+                question=f"How many property cards were distributed in {place}?",
+                file_ids=ids,
+                analysis_scope="combined",
+            ),
+        )
+        assert result.status_code == 200
+        return result.json()
+
+    res = ask("Gujarat")
+    assert res["charts"][0]["data"] == [{"name": "Gujarat", "value": 1271464}]
+    assert [c["citation_type"] for c in res["citations"]] == ["dataset"]
+    path = "/api/research/conversations/" + res["conversation_id"]
+    turn = client.get(path, headers=h).json()["turns"][0]
+    assert set(turn["file_ids"]) == set(ids)
+    assert turn["response"]["metadata"]["analysis_type"] == "combined"
+    missing = ask("Delhi")
+    assert not missing["charts"] and not missing["citations"]
+
+
+def test_workspace_evidence(client, users):
+    h = users[1][2]
+    ws = client.post("/api/workspaces", headers=h, json={"name": "Area audit"}).json()[
+        "id"
+    ]
+    r = client.post(
+        "/api/files/upload-multiple",
+        headers=h,
+        data={"workspace_id": ws},
+        files=[
+            (
+                "files",
+                (
+                    "district.txt",
+                    b"The audit found 72 unregistered parcels in Kaveri taluk.",
+                ),
+            ),
+            ("files", ("other.csv", b"Place,Parcels\nAlpha,12\nBeta,43")),
+        ],
+    )
+    assert r.status_code == 200
+    res = client.post(
+        "/api/research/ask",
+        headers=h,
+        json=dict(
+            analysis_scope="workspace",
+            workspace_id=ws,
+            question="How many unregistered parcels did the audit find in Kaveri taluk?",
+        ),
+    ).json()
+    assert "72" in res["answer"] and not res["charts"]
+    assert res["metadata"]["workspace_id"] == ws
+    for f in r.json():
+        assert client.delete("/api/files/" + f["id"], headers=h).status_code == 204

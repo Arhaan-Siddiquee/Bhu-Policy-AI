@@ -59,39 +59,57 @@ def analyse(ds, q):
         return (words(c) <= words(q), len(words(c) & words(q)))
 
     metric = max(nums, key=match)
-    if (len(nums) > 1 and sum(match(c) == match(metric) for c in nums) > 1) or (
+    # A request for a different measure must not silently aggregate the
+    # only numeric column, e.g. "Total loans" on a parcels sheet.
+    operators = set(
+        "average sum total count mean median highest lowest top bottom max min "
+        "summary maximum minimum most least largest smallest first".split()
+    )
+    if sum(match(c) == match(metric) for c in nums) > 1 or (
         not words(metric) & words(q)
-        and not words(q)
-        & {
-            "average",
-            "sum",
-            "total",
-            "count",
-            "mean",
-            "median",
-            "highest",
-            "lowest",
-            "top",
-            "bottom",
-            "max",
-            "min",
-            "summary",
-        }
+        and (
+            not words(q) & operators
+            or words(q)
+            - operators
+            - set("the of all values rows show me please".split())
+            - set(re.findall(r"\d+", q))
+        )
     ):
         raise HTTPException(
             422, "Name a column, for example “Top 5 by " + nums[0] + "”."
         )
     filters = []
+    matched = []
     if label:
         matched = [
             r
             for r in rows
-            if r[label]
+            if r[label] is not None
             and re.search(r"(?<!\w)" + re.escape(str(r[label]).lower()) + r"(?!\w)", q)
         ]
-        if matched:
-            rows = matched
-            filters = [str(r[label]) for r in rows[:20]]
+    # Preserve explicit row restrictions. An absent state must not turn
+    # into a table-wide total or a preview of the first five states.
+    for part in re.finditer(r"\b(?:in|for|from)\s+(?:the\s+)?([\w-]+)", q):
+        key = part[1]
+        if key in {
+            "all",
+            "each",
+            "every",
+            "this",
+            "my",
+            "our",
+            "these",
+            "both",
+            "total",
+            "descending",
+            "ascending",
+        } | words(metric):
+            continue
+        if not any(key in words(str(r[label])) for r in matched):
+            raise HTTPException(422, "No matching row for this selection.")
+    if matched:
+        rows = matched
+        filters = [str(r[label]) for r in rows[:20]]
     data = [
         (str(r[label]) if label else str(i + 1), r[metric])
         for i, r in enumerate(rows)
