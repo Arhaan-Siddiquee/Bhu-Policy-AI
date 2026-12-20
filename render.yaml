@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: bhu-policy-ai
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/live
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bhu-policy-db
+          property: connectionString
+databases:
+  - name: bhu-policy-db
+    region: singapore
+    plan: free
+    postgresMajorVersion: "17"
+    ipAllowList: []

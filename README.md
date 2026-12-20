@@ -31,3 +31,7 @@ All registrations are researchers. Promote only a known registered account by UU
 ### Tests
 
 Use a disposable local PostgreSQL database with both extensions, Python 3.12 and a C++ build toolchain. From backend, install requirements plus llama-cpp-python==0.3.8 and pytest, set DATABASE_URL to that local database and run python models.py followed by python -m pytest -q. Leave OLLAMA_BASE_URL unset for the default inference tests. Tests create two random accounts, verify isolation and clean them up, leaving public seed data. From frontend run npm ci and npm run build for the production export.
+
+### Hosted classroom deployment
+
+The Render Blueprint pairs the Docker web service with a private Render Postgres instance. The connection is managed by Render. Its free database expires after 30 days. Arrange a database export or upgrade before expiry, especially before a project review. See https://render.com/docs/free for the service limits. A Neon project is not required by the Blueprint.
