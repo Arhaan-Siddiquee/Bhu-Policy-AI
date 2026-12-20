@@ -36,5 +36,4 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: #09130f; color
 .leaflet-container { width: 100%; height: 100%; border-radius: .5rem; color-scheme: light; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .landing .island { transform: none; }
 }

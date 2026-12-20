@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { ArrowDown, ArrowUpRight, Menu, Plus, Sparkles, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Brand } from '@/components/layout/Brand';
-import { Terrain, WorkspacePreview } from '@/components/landing/Platform';
+import { ResearchDemo } from '@/components/landing/ResearchDemo';
+import { WorkspacePreview } from '@/components/landing/Platform';
 import './landing.css';
 
 const steps = [
@@ -47,7 +48,7 @@ function Navigation() {
 export default function RootPage() {
   const { isAuthenticated, loading } = useAuth();
   const router = useRouter();
-  const [tool, setTool] = useState(0);
+
 
   useEffect(() => {
     if (!loading && isAuthenticated) router.replace('/overview');
@@ -59,20 +60,20 @@ export default function RootPage() {
         <Navigation />
         <section className="hero frame" aria-labelledby="headline">
           <div className="intro">
-            <div className="signal"><Sparkles size={15} /> AI-powered land research</div>
-            <h1 id="headline">Land policy,<br /><em>made clear.</em></h1>
-            <p>Ask questions about land policy, map coverage across Indian states, and test scenarios in one research workspace.</p>
+            <div className="signal"><Sparkles size={15} /> AI for policy researchers</div>
+            <h1 id="headline">Policy research,<br /><em>with citations.</em></h1>
+            <p>Ask questions across your documents, trace answers to the original passages, and test policy scenarios with your data.</p>
             <div className="actions">
               <Link className="pill lime" href="/register">Start researching <ArrowUpRight /></Link>
               <a className="pill glass" href="#platform">Explore platform <ArrowDown /></a>
             </div>
           </div>
-          <Terrain active={tool} select={setTool} />
+          <ResearchDemo />
         </section>
       </div>
 
       <main>
-        <WorkspacePreview active={tool} select={setTool} />
+        <WorkspacePreview />
         <section id="how" className="paper">
           <div className="frame section-space">
             <span className="kicker">How it works</span>
