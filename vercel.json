@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm --prefix frontend ci --no-audit --no-fund",
+  "buildCommand": "npm --prefix frontend run build",
+  "outputDirectory": "frontend/out",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://bhu-policy-ai-48te.onrender.com/api/:path*"
+    }
+  ]
+}
