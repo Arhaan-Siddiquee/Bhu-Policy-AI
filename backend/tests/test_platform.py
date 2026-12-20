@@ -360,3 +360,7 @@ def test_answer_must_support_the_requested_measure():
         "Goa has the highest count.", qualifiers("Which state had the most surveys?")
     )
     assert has_qualifiers("The price was 25.", qualifiers("What was the cost?"))
+    assert not has_qualifiers(
+        "The survey counted 427 villages in the Lotus basin.",
+        qualifiers("How many villages were recorded in the Cedar basin?"),
+    )

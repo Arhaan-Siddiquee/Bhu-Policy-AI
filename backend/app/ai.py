@@ -103,7 +103,9 @@ FACT_GROUPS = (
 def qualifiers(question):
     """Retain explicit years and place cues in narrow factual questions."""
     keys = set(re.findall(r"\b(?:19|20)\d{2}\b", question))
-    for preposition, word in re.findall(r"\b(in|from|for)\s+([\w-]+)", question, re.I):
+    for preposition, word in re.findall(
+        r"\b(in|from|for)\s+(?:the\s+)?([\w-]+)", question, re.I
+    ):
         if word.lower() in STOP | {
             "all",
             "each",
