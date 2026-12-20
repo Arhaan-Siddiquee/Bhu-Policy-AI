@@ -6,6 +6,8 @@ import { api } from '@/lib/api';
 export default function SettingsPage() {
   const { user } = useAuth();
   const [status, setStatus] = useState<Record<string, string | number | boolean>>({});
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
   const [space, setSpace] = useState('');
   const [message, setMessage] = useState('');
   useEffect(() => {
@@ -18,6 +20,31 @@ export default function SettingsPage() {
     <div className="space-y-5 max-w-2xl">
       <Card title={user?.full_name} subtitle={user?.email}>
         <p className="capitalize text-sm">{user?.role}</p>
+      </Card>
+      <Card
+        title="Export my research"
+        subtitle="Keep a private copy of your uploads, workspace list, questions, answers and scenarios. The ZIP is for reference and manual re-upload."
+      >
+        <button
+          className="px-4 py-2 bg-blue-700 text-white text-sm rounded"
+          disabled={downloading}
+          onClick={async () => {
+            setDownloading(true);
+            setDownloadError('');
+            try {
+              await api.archive();
+            } catch {
+              setDownloadError('Unable to export. Try again in one minute.');
+            } finally {
+              setDownloading(false);
+            }
+          }}
+        >
+          {downloading ? 'Preparing export…' : 'Download ZIP'}
+        </button>
+        <p className="text-sm text-rose-700" role="alert">
+          {downloadError}
+        </p>
       </Card>
       <Card
         title="New workspace"

@@ -524,6 +524,16 @@ export const workspaces = {
 };
 
 export const api = {
+  async archive() {
+    const response = await fetch(BASE_URL + '/api/account/export', { headers: authHeadersMultipart() });
+    if (!response.ok) throw new Error('Export unavailable. Retry in one minute.');
+    const url = URL.createObjectURL(await response.blob());
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'bhupolicy-research.zip';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  },
   health: () => get<Record<string, string | number | boolean>>('/api/health'),
   admin: () => get<Record<string, number>>('/api/admin'),
   auth,

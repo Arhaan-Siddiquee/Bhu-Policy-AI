@@ -238,3 +238,26 @@ def test_office():
     raw = io.BytesIO()
     book.save(raw)
     assert parse(raw.getvalue(), "xlsx")[1][0][2][0]["Count"] == 3
+
+
+def test_personal_archive(client, users):
+    import json
+    import zipfile
+
+    h, other = [u[2] for u in users]
+    assert client.get("/api/account/export").status_code == 401
+    original = b"An archived record of 29 cadastral parcels."
+    res = client.post(
+        "/api/files/upload", headers=h, files={"file": ("private.txt", original)}
+    )
+    assert res.status_code == 200
+    for headers, expected in [(h, True), (other, False)]:
+        response = client.get("/api/account/export", headers=headers)
+        with zipfile.ZipFile(io.BytesIO(response.content)) as z:
+            manifest = json.loads(z.read("files.json"))
+            match = [x for x in manifest if x["filename"] == "private.txt"]
+            assert bool(match) == expected
+            if expected:
+                assert z.read(match[0]["archive_path"]) == original
+            assert b"password_hash" not in z.read("workspaces.json")
+            assert headers["Authorization"].encode() not in z.read("research.jsonl")

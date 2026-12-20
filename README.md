@@ -35,3 +35,5 @@ Use a disposable local PostgreSQL database with both extensions, Python 3.12 and
 ### Hosted classroom deployment
 
 The Render Blueprint pairs the Docker web service with a private Render Postgres instance. The connection is managed by Render. Its free database expires after 30 days. Arrange a database export or upgrade before expiry, especially before a project review. See https://render.com/docs/free for the service limits. A Neon project is not required by the Blueprint.
+
+Use Account Settings → Export my research to download your own originals, metadata, workspaces, questions, answers and scenario history as a ZIP. It does not contain credentials or shared files. Keep this export private. It supports manual recovery of research materials, not one-click database restoration.

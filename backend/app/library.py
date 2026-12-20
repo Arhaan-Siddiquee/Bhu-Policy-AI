@@ -262,3 +262,78 @@ def sources(user=Depends(current)):
             integration_method="PostGIS",
         ),
     ]
+
+
+@router.get("/account/export")
+def export_account(db=Depends(database), user=Depends(current)):
+    """Stream a personal export without including passwords, sessions or other accounts."""
+    import json
+    import tempfile
+    import zipfile
+
+    from fastapi.responses import StreamingResponse
+    from starlette.background import BackgroundTask
+
+    uid = user["id"]
+    throttle(("archive", uid), 2)
+    # Spool to disk to avoid holding a whole account in web worker memory.
+    handle = tempfile.TemporaryFile()
+    try:
+        with zipfile.ZipFile(
+            handle, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1
+        ) as archive:
+
+            def write_json(name, data):
+                archive.writestr(
+                    name, json.dumps(data, default=str, ensure_ascii=False, indent=2)
+                )
+
+            manifest = db.execute(
+                FIELDS + " AND owner_id=%s ORDER BY created_at", (uid, uid)
+            ).fetchall()
+            for f in manifest:
+                # Store originals under generated IDs. Never treat a user filename as a zip path.
+                original = required(
+                    db.execute(
+                        "SELECT raw FROM files WHERE id=%s AND owner_id=%s",
+                        (f["id"], uid),
+                    ).fetchone()
+                )
+                f["archive_path"] = f"uploads/{f['id']}.{f['file_type']}"
+                archive.writestr(f["archive_path"], original["raw"])
+            write_json("files.json", manifest)
+            write_json("workspaces.json", spaces(db, user))
+            write_json(
+                "scenarios.json",
+                db.execute(
+                    "SELECT id,created_at,payload FROM scenarios WHERE owner_id=%s ORDER BY created_at",
+                    (uid,),
+                ).fetchall(),
+            )
+            with db.cursor(name="personal_history") as cur:
+                cur.execute(
+                    """SELECT c.id AS thread,c.title,t.question,t.result,t.created_at
+                FROM conversations c JOIN turns t ON c.id=t.conversation_id
+                WHERE c.owner_id=%s ORDER BY t.created_at""",
+                    (uid,),
+                )
+                cur.itersize = 10
+                with archive.open("research.jsonl", "w") as history:
+                    for row in cur:
+                        history.write(
+                            (
+                                json.dumps(row, default=str, ensure_ascii=False) + "\n"
+                            ).encode()
+                        )
+        handle.seek(0)
+        return StreamingResponse(
+            iter(lambda: handle.read(65536), b""),
+            media_type="application/zip",
+            headers={
+                "Content-Disposition": "attachment; filename=bhupolicy-research.zip"
+            },
+            background=BackgroundTask(handle.close),
+        )
+    except Exception:
+        handle.close()
+        raise
