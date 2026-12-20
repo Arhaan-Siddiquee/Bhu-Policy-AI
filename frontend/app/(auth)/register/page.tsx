@@ -32,14 +32,9 @@ export default function RegisterPage() {
 
   return (
     <Card className="border-slate-300 shadow-md">
-      <div className="mb-6 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-blue-700 text-white font-bold text-lg mb-3">
-          BP
-        </div>
-        <h2 className="text-xl font-bold text-slate-900">Create Researcher Account</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Independent Major Project on Evidence-Driven Land Policy Intelligence
-        </p>
+      <div className="mb-7">
+        <h1>Create your account</h1>
+        <p className="mt-2 text-sm text-slate-500">Start researching land policy with BhuPolicy AI.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -80,7 +75,7 @@ export default function RegisterPage() {
         />
 
         <Button type="submit" className="w-full" loading={loading}>
-          Create Account & Start Research
+          Create account
         </Button>
       </form>
 

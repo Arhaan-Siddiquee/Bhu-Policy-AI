@@ -31,14 +31,9 @@ export default function LoginPage() {
 
   return (
     <Card className="border-slate-300 shadow-md">
-      <div className="mb-6 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-blue-700 text-white font-bold text-lg mb-3">
-          BP
-        </div>
-        <h2 className="text-xl font-bold text-slate-900">BhuPolicy AI</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Land Governance Research & Document Intelligence Platform
-        </p>
+      <div className="mb-7">
+        <h1>Welcome back</h1>
+        <p className="mt-2 text-sm text-slate-500">Sign in to your research workspace.</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -53,7 +48,7 @@ export default function LoginPage() {
           label="Email Address"
           type="email"
           required
-          placeholder="officer@nic.in or researcher@university.edu"
+          placeholder="researcher@university.edu"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
@@ -68,14 +63,14 @@ export default function LoginPage() {
         />
 
         <Button type="submit" className="w-full" loading={loading}>
-          Sign In to Research Portal
+          Sign in
         </Button>
       </form>
 
       <div className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
         Don&apos;t have an account?{' '}
         <Link href="/register" className="font-semibold text-blue-700 hover:underline">
-          Register new researcher account
+          Create an account
         </Link>
       </div>
     </Card>
