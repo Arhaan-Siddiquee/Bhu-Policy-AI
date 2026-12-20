@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 850" preserveAspectRatio="none" fill="none" stroke="#b5f59b" stroke-width=".8">
+  <defs>
+    <path id="line" d="M-90 530 C125 450 50 725 290 710 S530 530 738 610 S1200 818 1210 512 S1460 380 1550 210"/>
+    <g id="set">
+      <use href="#line"/>
+      <use href="#line" transform="translate(5 12)"/>
+      <use href="#line" transform="translate(10 24)"/>
+      <use href="#line" transform="translate(15 36)"/>
+      <use href="#line" transform="translate(20 48)"/>
+    </g>
+    <g id="group">
+      <use href="#set"/>
+      <use href="#set" transform="translate(25 60)"/>
+      <use href="#set" transform="translate(50 120)"/>
+      <use href="#set" transform="translate(75 180)"/>
+      <use href="#set" transform="translate(100 240)"/>
+    </g>
+  </defs>
+  <use href="#group" transform="translate(-75 -45)"/>
+  <use href="#group" transform="translate(1750 780) rotate(175)" opacity=".6"/>
+</svg>

@@ -18,7 +18,7 @@ export default function AppDashboardLayout({ children }: { children: React.React
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-50">
+      <div className="portal flex h-screen items-center justify-center">
         <LoadingSpinner message="Verifying session credentials..." />
       </div>
     );

@@ -31,18 +31,19 @@ export const ResultChart: React.FC<ResultChartProps> = ({ data, type = 'bar', ti
         <ResponsiveContainer width="100%" height="100%">
           {type === 'line' ? (
             <LineChart data={data} margin={{ top: 10, right: 20, left: -10, bottom: 25 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#34433b" />
               <XAxis
                 dataKey="name"
-                tick={{ fontSize: 11, fill: '#64748b' }}
+                tick={{ fontSize: 11, fill: '#bac9bf' }}
                 angle={-25}
                 textAnchor="end"
               />
-              <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
+              <YAxis tick={{ fontSize: 11, fill: '#bac9bf' }} />
               <Tooltip
+                cursor={{ fill: '#ffffff08', stroke: '#516356' }}
                 contentStyle={{
-                  backgroundColor: '#ffffff',
-                  borderColor: '#cbd5e1',
+                  backgroundColor: '#15211b',
+                  borderColor: '#415549',
                   borderRadius: '0.375rem',
                   fontSize: '12px',
                 }}
@@ -50,30 +51,31 @@ export const ResultChart: React.FC<ResultChartProps> = ({ data, type = 'bar', ti
               <Line
                 type="monotone"
                 dataKey="value"
-                stroke="#1d4ed8"
+                stroke="#b5f88d"
                 strokeWidth={2}
-                dot={{ r: 4, fill: '#1d4ed8' }}
+                dot={{ r: 4, fill: '#b5f88d' }}
               />
             </LineChart>
           ) : (
             <BarChart data={data} margin={{ top: 10, right: 20, left: -10, bottom: 25 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#34433b" />
               <XAxis
                 dataKey="name"
-                tick={{ fontSize: 11, fill: '#64748b' }}
+                tick={{ fontSize: 11, fill: '#bac9bf' }}
                 angle={-25}
                 textAnchor="end"
               />
-              <YAxis tick={{ fontSize: 11, fill: '#64748b' }} />
+              <YAxis tick={{ fontSize: 11, fill: '#bac9bf' }} />
               <Tooltip
+                cursor={{ fill: '#ffffff08', stroke: '#516356' }}
                 contentStyle={{
-                  backgroundColor: '#ffffff',
-                  borderColor: '#cbd5e1',
+                  backgroundColor: '#15211b',
+                  borderColor: '#415549',
                   borderRadius: '0.375rem',
                   fontSize: '12px',
                 }}
               />
-              <Bar dataKey="value" fill="#2563eb" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="value" fill="#91df94" radius={[4, 4, 0, 0]} />
             </BarChart>
           )}
         </ResponsiveContainer>

@@ -153,23 +153,23 @@ export default function GeoInsightsPage() {
 
           {/* Choropleth Legend */}
           {mapData?.breaks && mapData.breaks.length > 1 && (
-            <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-2 px-2 text-[10px] text-slate-500">
+            <div className="mt-2 flex flex-wrap gap-2 items-center justify-between border-t border-slate-100 pt-2 px-2 text-[10px] text-slate-500">
               <span className="font-semibold uppercase tracking-wider">Legend:</span>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-1">
                   <span className="h-2.5 w-2.5 rounded-full bg-[#cbd5e1]" />
                   <span>Unavailable</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#bfdbfe]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#c6ec99]" />
                   <span>Low (&le; {mapData.breaks[1].toFixed(1)})</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#2563eb]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#359460]" />
                   <span>Medium</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#1e40af]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#075139]" />
                   <span>High (&ge; {mapData.breaks[mapData.breaks.length - 2].toFixed(1)})</span>
                 </div>
               </div>

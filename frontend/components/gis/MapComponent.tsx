@@ -14,9 +14,9 @@ const LeafletMap = dynamic(
     // Helper color scale for choropleth
     const getColor = (value: number | null | undefined, breaks?: number[]) => {
       if (value === null || value === undefined) return '#cbd5e1'; // slate-300 for unavailable
-      if (!breaks || breaks.length < 2) return '#3b82f6';
+      if (!breaks || breaks.length < 2) return '#48a568';
 
-      const colors = ['#eff6ff', '#bfdbfe', '#60a5fa', '#2563eb', '#1e40af'];
+      const colors = ['#edf8d8', '#c6ec99', '#87cb80', '#359460', '#075139'];
       for (let i = 0; i < breaks.length - 1; i++) {
         if (value <= breaks[i + 1]) {
           return colors[Math.min(i, colors.length - 1)];

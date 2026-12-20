@@ -77,7 +77,7 @@ export default function OverviewDashboardPage() {
     {
       title: 'Active Workspaces',
       value: summary?.active_workspaces ?? 0,
-      desc: 'Thematic research partitions',
+      desc: 'Spaces for organising research',
       icon: Layers,
       color: 'text-amber-700 bg-amber-50',
     },
@@ -90,10 +90,10 @@ export default function OverviewDashboardPage() {
         <div>
           <h2 className="text-xl font-bold text-slate-900 tracking-tight">Overview Dashboard</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Real-time analytics and evidence-driven synthesis of land governance records.
+            Your land research files, workspaces and coverage indicators.
           </p>
         </div>
-        <div className="flex gap-2.5">
+        <div className="flex flex-wrap gap-2.5">
           <Button variant="outline" size="sm" onClick={() => setShowUploader(!showUploader)}>
             {showUploader ? 'Close Upload' : 'Upload File'}
           </Button>
@@ -119,20 +119,20 @@ export default function OverviewDashboardPage() {
       )}
 
       {/* KPI Cards (derived from actual DB records) */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
             <Card key={kpi.title} className="hover:border-slate-300 transition-colors">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                <p className="text-[13px] font-medium text-slate-600">
                   {kpi.title}
                 </p>
                 <div className={`p-2 rounded-md ${kpi.color}`}>
                   <Icon className="h-4 w-4" />
                 </div>
               </div>
-              <p className="mt-3 text-2xl font-bold text-slate-900">{kpi.value}</p>
+              <p className="mt-3 text-3xl font-medium text-slate-900">{kpi.value}</p>
               <p className="mt-1 text-xs text-slate-500">{kpi.desc}</p>
             </Card>
           );
@@ -195,7 +195,7 @@ export default function OverviewDashboardPage() {
       >
         <div className="space-y-3 text-xs">
           {coverage.map((r) => (
-            <div key={r.name} className="grid grid-cols-[120px_1fr_60px] items-center gap-2">
+            <div key={r.name} className="grid grid-cols-[100px_1fr_45px] sm:grid-cols-[120px_1fr_60px] items-center gap-2">
               <span>{r.name}</span>
               <div className="h-2 bg-slate-100 rounded">
                 <div className="h-2 rounded bg-blue-700" style={{ width: r.value + '%' }} />
@@ -210,7 +210,7 @@ export default function OverviewDashboardPage() {
       </Card>
       {/* Recent Uploads Table */}
       <Card
-        title="Recent File Ingestions"
+        title="Recent uploads"
         subtitle="Live status of uploaded research documents and statistical datasets"
         action={
           <Link href="/knowledge-hub">

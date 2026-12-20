@@ -1,0 +1,83 @@
+/* Scope the dark palette to existing workspace and account views. */
+.portal {
+  --panel: #151d19;
+  --edge: #2c3831;
+  --muted: #a6b7ac;
+  --accent-tint: #263f2d;
+  background: #0c120f;
+  color: #f4f7f3;
+  accent-color: var(--lime);
+}
+.portal .bg-white { background-color: var(--panel); }
+.portal :is(.bg-slate-50, .bg-slate-50\/40, .bg-slate-50\/60, .bg-slate-50\/70) { background-color: #101814; }
+.portal :is(.bg-slate-100, .bg-slate-200) { background-color: #222e27; }
+.portal :is(.text-slate-900, .text-slate-800) { color: #f4f7f3; }
+.portal :is(.text-slate-700, .text-slate-600) { color: #d1dcd5; }
+.portal :is(.text-slate-500, .text-slate-400) { color: var(--muted); }
+.portal :is(.border, .border-slate-100, .border-slate-200, .border-slate-200\/80),
+.portal .divide-slate-100 > * + * { border-color: var(--edge); }
+.portal .border-slate-300 { border-color: #425248; }
+.portal .border-t-blue-700 { border-top-color: var(--lime); }
+.portal :is(.text-blue-700, .text-blue-800, .text-blue-900) { color: var(--lime); }
+.portal :is(.bg-blue-50, .bg-blue-50\/40, .bg-blue-50\/50, .bg-blue-50\/60, .bg-blue-100) { background-color: var(--accent-tint); }
+.portal .bg-blue-200\/70 { background-color: #46614b; }
+.portal :is(.border-blue-200, .border-blue-200\/60, .border-blue-500) { border-color: #44634d; }
+.portal :is(.border-blue-600, .border-blue-700) { border-color: var(--lime); }
+.portal .bg-blue-700 { background-color: var(--lime); color: #0c2313; }
+.portal button.bg-blue-700:hover { background-color: #d2ffb8; }
+.portal :is(.hover\:bg-slate-100, .hover\:bg-slate-100\/50, .hover\:bg-slate-50, .hover\:bg-slate-50\/50, .hover\:bg-slate-50\/60, .hover\:bg-slate-300, .hover\:bg-blue-50\/70):hover { background-color: #293930; color: white; }
+.portal :is(.hover\:text-slate-600, .hover\:text-slate-700, .hover\:text-slate-800, .hover\:text-slate-900):hover { color: white; }
+.portal :is(.hover\:border-blue-300, .hover\:border-slate-300, .hover\:border-amber-300, .hover\:border-emerald-300):hover { border-color: #6a956e; }
+.portal :is(.bg-emerald-50, .bg-emerald-50\/50) { background-color: #163a30; }
+.portal :is(.text-emerald-700, .text-emerald-800, .text-emerald-900) { color: #81e5bd; }
+.portal .border-emerald-200 { border-color: #2f6950; }
+.portal .bg-amber-50 { background-color: #392e18; }
+.portal :is(.text-amber-700, .text-amber-900) { color: #f9d486; }
+.portal :is(.border-amber-200, .border-amber-300) { border-color: #68542f; }
+.portal .bg-purple-50 { background-color: #342b3d; }
+.portal .text-purple-700 { color: #dec0fd; }
+.portal :is(.bg-rose-50, .hover\:bg-rose-50:hover) { background-color: #402427; }
+.portal :is(.text-rose-500, .text-rose-600, .text-rose-700, .text-red-600, .hover\:text-red-600:hover, .hover\:text-rose-600:hover) { color: #ffa2ac; }
+.portal .border-rose-200 { border-color: #824047; }
+.portal :is(input, textarea, select) { background-color: #0f1612; min-width: 0; border-radius: 8px; }
+.portal :is(input, textarea)::placeholder { color: #899b90; }
+.portal :is(input, textarea, select, button, a):focus-visible {
+  --tw-ring-color: var(--lime);
+  --tw-ring-offset-color: var(--panel);
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+.portal :is(input, select, textarea):focus { border-color: #9bdb7b; }
+.portal .ui-button { min-height: 36px; transition: background .2s, transform .2s; }
+.portal .ui-button:active { transform: scale(.98); }
+.portal .panel { min-width: 0; box-shadow: 0 5px 18px #0000000f; }
+.portal :is(.side-panel, header.bg-white) { background: #101713; }
+.side-panel { border-right: 1px solid var(--edge); }
+.side-panel .brand { font-size: 20px; }
+.side-panel .brand svg { width: 30px; }
+.side-panel nav a[aria-current=page] { box-shadow: inset 0 0 0 1px #b6f99018; }
+.workspace h2.text-xl { font: 400 38px/1.12 var(--display); letter-spacing: -.015em; }
+.workspace .leaflet-popup-content .text-slate-600 { color: #405449; }
+.workspace main > *, .access .panel { animation: fade-panel .34s ease-out; }
+@keyframes fade-panel { from { opacity: .25; } }
+.access {
+  background: radial-gradient(ellipse at 50% 95%, #4266387a, transparent 62%), #081e16;
+  position: relative;
+  isolation: isolate;
+}
+.access::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url('/contours.svg') center / cover; opacity: .15; }
+.access .panel { background: #101b16f5; border: 1px solid #d3ffce30; padding: clamp(22px, 5vw, 38px); border-radius: 22px; box-shadow: 0 30px 100px #0004; }
+.access h1 { font: 400 46px/1.05 var(--display); letter-spacing: -.025em; }
+.access label { font-weight: 500; text-transform: none; letter-spacing: normal; font-size: 13px; margin-bottom: 7px; }
+.access :is(input, .ui-button) { height: 46px; }
+.access .ui-button { border-radius: 30px; margin-top: 24px; font-weight: 600; }
+@media (min-width: 1024px) {
+  .side-panel { position: sticky; top: 0; height: 100svh; overflow-y: auto; }
+  .workspace main { max-width: 1650px; width: 100%; margin-inline: auto; }
+}
+@media (max-width: 640px) {
+  .portal .panel { padding: 16px; }
+  .access .panel { padding: 24px; }
+  .workspace h2.text-xl { font-size: 33px; }
+  .portal input:not([type=checkbox]), .portal select, .portal textarea { font-size: 16px; }
+}
