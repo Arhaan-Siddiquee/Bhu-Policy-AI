@@ -1,5 +1,7 @@
 # BhuPolicy AI
 
+Open [BhuPolicy AI](https://bhu-policy-ai.vercel.app).
+
 A land governance research prototype. Next.js exports the dashboard, FastAPI serves it alongside the API, and PostgreSQL stores originals, tables, vectors, geometry, chat and scenario history. The server uses a small CPU language model with constrained extractive generation. The optional Windows Ollama configuration uses Qwen3 for free-text answers. Neither mode requires a paid inference API.
 
 ## Run on Windows with Docker Desktop
@@ -34,6 +36,8 @@ Use a disposable local PostgreSQL database with both extensions, Python 3.12 and
 
 ### Hosted classroom deployment
 
-The Render Blueprint pairs the Docker web service with a private Render Postgres instance. The connection is managed by Render. Its free database expires after 30 days. Arrange a database export or upgrade before expiry, especially before a project review. See https://render.com/docs/free for the service limits. A Neon project is not required by the Blueprint.
+The static frontend on Vercel proxies /api to the Render web service. Render runs FastAPI and the CPU models. DATABASE_URL is a Render secret for the dedicated Neon database. The Blueprint leaves that value under dashboard control. Never expose a database URL to the frontend. The app uses a dedicated read-write login with BHU_SCHEMA_MANAGED=true. In this mode the service expects populated tables and skips DDL and seeding on restart. Run schema upgrades separately with the database owner. Local Compose still initializes its own PostgreSQL instance.
+
+For a new deployment provision a PostgreSQL database with vector and postgis. Initialize with an owner account using the Docker image and BHU_SCHEMA_MANAGED=false once. After initialization switch to a separate read-write account and set BHU_SCHEMA_MANAGED=true. Keep backups and monitor provider storage and compute quotas. Update the API rewrite in vercel.json for any new backend domain.
 
 Use Account Settings → Export my research to download your own originals, metadata, workspaces, questions, answers and scenario history as a ZIP. It does not contain credentials or shared files. Keep this export private. It supports manual recovery of research materials, not one-click database restoration.

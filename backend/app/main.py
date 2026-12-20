@@ -14,10 +14,6 @@ async def lifespan(app):
     ai.embed(["startup"])
     if not ai.OLLAMA:
         ai.model()
-    if os.getenv("BHU_CUTOVER") in {"freeze", "copy"}:
-        from .transfer import run
-
-        run(os.environ["BHU_CUTOVER"])
     with core.connect() as db:
         if os.getenv("BHU_SCHEMA_MANAGED") == "true":
             db.execute("SELECT id FROM accounts LIMIT 1")
@@ -46,16 +42,6 @@ app.add_middleware(
 
 @app.middleware("http")
 async def limits(request: Request, call_next):
-    if (
-        os.getenv("BHU_CUTOVER") in {"freeze", "copy"}
-        and request.url.path.startswith("/api/")
-        and request.url.path not in {"/api/live", "/api/health"}
-    ):
-        return JSONResponse(
-            {"detail": "Database maintenance. Please retry shortly."},
-            503,
-            headers={"Retry-After": "45"},
-        )
     if int(request.headers.get("content-length", "0")) > 42 * 1024**2:
         return JSONResponse({"detail": "Request too large"}, 413)
     res = await call_next(request)
@@ -97,7 +83,6 @@ def health():
         storage="neon"
         if ".neon.tech" in os.environ["DATABASE_URL"].split("@")[-1]
         else "postgres",
-        maintenance=os.getenv("BHU_CUTOVER") in {"freeze", "copy"},
         language_model=ai.MODEL,
         model_ready=ready,
         embeddings="all-MiniLM-L6-v2 · 384",
