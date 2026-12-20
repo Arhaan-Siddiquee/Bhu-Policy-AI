@@ -58,13 +58,21 @@ export function Platform() {
               <button
                 key={name}
                 aria-pressed={active === i}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === 'mouse') select(i);
+                }}
+                onFocus={(event) => {
+                  if (event.currentTarget.matches(':focus-visible')) select(i);
+                }}
                 onClick={() => select(i)}
                 aria-controls="process"
               >
                 <Icon size={21} />
                 <span>
                   {name}
-                  <small>{detail}</small>
+                  <span className="feature-detail" aria-hidden={active !== i}>
+                    <small>{detail}</small>
+                  </span>
                 </span>
                 <ArrowRight size={18} />
               </button>
@@ -84,7 +92,17 @@ export function Platform() {
                   `M0 170 Q140 170 280 170 C430 170 445 ${y} 560 ${y}`,
                 ];
                 return (
-                  <path key={i} d={paths[active]} stroke="currentColor" opacity={0.15 + t * 0.65} />
+                  <g key={i}>
+                    <path d={paths[active]} stroke="currentColor" opacity={0.15 + t * 0.65} />
+                    {i % 6 === 2 && (
+                      <path
+                        className="flow-pulse"
+                        d={paths[active]}
+                        pathLength="100"
+                        style={{ animationDelay: `-${(i * 0.31) % 3}s` }}
+                      />
+                    )}
+                  </g>
                 );
               })}
             </svg>

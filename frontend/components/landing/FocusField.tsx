@@ -1,6 +1,38 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowDown, Pause, Play } from 'lucide-react';
+import { ArrowDown, BookOpen, Files, FileText, Pause, Play, Quote } from 'lucide-react';
 import { createScene } from './scene';
+
+const sources = [
+  { name: 'Policy briefs', icon: FileText, x: 35, y: 24 },
+  { name: 'Reports', icon: Files, x: 28, y: 50 },
+  { name: 'Guidelines', icon: BookOpen, x: 35, y: 76 },
+];
+
+function SourceFlow() {
+  return (
+    <div className="source-flow">
+      <svg viewBox="0 0 100 100" fill="none">
+        {sources.map(({ name, x, y }, i) => {
+          const path = `M${x} ${y} C48 ${y} 50 50 78 50`;
+          return (
+            <g key={name}>
+              <path d={path} pathLength="100" className="source-track" />
+              <path d={path} pathLength="100" className="flow-pulse" style={{ animationDelay: `-${i * .8}s` }} />
+              <circle cx={x} cy={y} r=".6" fill="currentColor" />
+            </g>
+          );
+        })}
+      </svg>
+      {sources.map(({ name, icon: Icon, x, y }) => (
+        <span className="source-tag" key={name} style={{ left: x + '%', top: y + '%' }}>
+          <Icon />{name}
+        </span>
+      ))}
+      <span className="matching">Matching passages</span>
+      <span className="answer-tag"><Quote />One cited answer</span>
+    </div>
+  );
+}
 
 export function FocusField() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -42,8 +74,9 @@ export function FocusField() {
 
   return (
     <>
-      <div className="field" style={{ '--focus': focus / 100 } as CSSProperties} aria-hidden="true">
-        <div className="lens" data-active={ready}>
+      <div className="field" style={{ '--focus': focus / 100 } as CSSProperties}
+        role="img" aria-label="BhuPolicy AI finds matching passages in policy briefs, reports and guidelines and brings them together in one cited answer.">
+        <div className="lens" data-active={ready} data-paused={paused}>
           <div className="lens-light" />
           <canvas
             ref={canvas}
@@ -59,6 +92,7 @@ export function FocusField() {
           <div className="beam">
             <i />
           </div>
+          <SourceFlow />
         </div>
       </div>
       <div className="hero-base">
@@ -70,6 +104,7 @@ export function FocusField() {
           <input
             type="range"
             aria-label="Focus particles"
+            aria-valuetext={focus < 25 ? 'Scattered sources' : focus < 60 ? 'Matching passages' : 'One cited answer'}
             min="0"
             max="100"
             value={focus}
