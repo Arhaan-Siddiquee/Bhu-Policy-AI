@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 from .core import current, database, required
+from .ai import MEASURE_GROUPS, terms
 
 router = APIRouter(prefix="/datasets")
 FIELDS = """SELECT d.id,d.name,d.sheet_name,f.description,f.file_type,f.created_at,f.source_url,
@@ -59,6 +60,13 @@ def analyse(ds, q):
         return (words(c) <= words(q), len(words(c) & words(q)))
 
     metric = max(nums, key=match)
+    # A heading can overlap the subject without measuring what was asked.
+    # "Drone surveys" counts surveys, while "survey cost" asks for money.
+    query_terms, column_terms = terms(q), terms(metric)
+    if any(
+        group & query_terms and not group & column_terms for group in MEASURE_GROUPS
+    ):
+        raise HTTPException(422, "The requested measure is not in this table.")
     # A request for a different measure must not silently aggregate the
     # only numeric column, e.g. "Total loans" on a parcels sheet.
     operators = set(

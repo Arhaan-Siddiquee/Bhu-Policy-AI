@@ -273,7 +273,12 @@ def test_explicit_location_and_metric():
     )
     assert analyse(table, "Total parcels in Goa")["chart_data"][0]["value"] == 12
     assert analyse(table, "Total parcels")["chart_data"][0]["value"] == 15
-    for question in ("Total parcels in Delhi", "Parcels for Kaveri", "Total loans"):
+    for question in (
+        "Total parcels in Delhi",
+        "Parcels for Kaveri",
+        "Total loans",
+        "What did the parcels cost?",
+    ):
         with pytest.raises(HTTPException) as error:
             analyse(table, question)
         assert error.value.status_code == 422
@@ -307,6 +312,16 @@ def test_combined_scope_and_history(client, users):
     turn = client.get(path, headers=h).json()["turns"][0]
     assert set(turn["file_ids"]) == set(ids)
     assert turn["response"]["metadata"]["analysis_type"] == "combined"
+    unavailable = client.post(
+        "/api/research/ask",
+        headers=h,
+        json={
+            "question": "What did each drone survey cost?",
+            "analysis_scope": "combined",
+            "file_ids": ids,
+        },
+    ).json()
+    assert not unavailable["citations"] and not unavailable["charts"]
     missing = ask("Delhi")
     assert not missing["charts"] and not missing["citations"]
 

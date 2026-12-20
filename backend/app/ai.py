@@ -89,14 +89,18 @@ def terms(s):
 
 # Topic overlap alone does not support a request for a cost or an
 # extremum. Require an explicit cue for the requested quantity in prose.
-FACT_GROUPS = (
+MEASURE_GROUPS = (
     frozenset({"cost", "price", "fee", "expense", "expenditure"}),
     frozenset({"budget", "allocation", "outlay"}),
+    frozenset({"interest"}),
+    frozenset({"loan", "credit"}),
+    frozenset({"population", "resident", "inhabitant"}),
+)
+FACT_GROUPS = MEASURE_GROUPS + (
     frozenset({"highest", "largest", "most", "maximum", "greatest"}),
     frozenset({"lowest", "smallest", "least", "minimum", "fewest"}),
     frozenset({"mean", "average"}),
     frozenset({"median"}),
-    frozenset({"interest"}),
 )
 
 
