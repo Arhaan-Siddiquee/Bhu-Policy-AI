@@ -155,7 +155,9 @@ def model():
         model_path=str(MODELS / "model.gguf"),
         n_ctx=1536,
         n_batch=64,
-        n_threads=2,
+        # Free containers share a CPU. Host-wide automatic sizing stalls batch evaluation.
+        n_threads=1,
+        n_threads_batch=1,
         verbose=False,
     )
 
