@@ -5,6 +5,7 @@ import './portal.css';
 import { AuthProvider } from '@/hooks/useAuth';
 
 export const metadata: Metadata = {
+  icons: { icon: '/bhu.svg' },
   title: 'BhuPolicy AI — Evidence-Driven Land Governance Intelligence',
   description: 'AI Research, Document Intelligence, Data Analytics and GIS Platform for Land Governance',
 };

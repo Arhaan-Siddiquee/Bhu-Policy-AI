@@ -26,7 +26,9 @@
 }
 body { font-family: 'DM Sans', system-ui, sans-serif; background: #09130f; color: #f5f8f3; }
 .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 23px; color: #fafcf9; letter-spacing: -.055em; font-weight: 600; white-space: nowrap; }
-.brand svg, .brand span span { color: var(--lime); }
+.brand img { width: 1.7em; height: 1.7em; transition: transform .4s; }
+.brand:hover img { transform: rotate(-7deg) scale(1.07); }
+.brand span span { color: var(--lime); }
 .brand span span { font-weight: 400; }
 ::selection { background: #b5f88d; color: #09130f; }
 ::-webkit-scrollbar { width: 7px; height: 7px; }

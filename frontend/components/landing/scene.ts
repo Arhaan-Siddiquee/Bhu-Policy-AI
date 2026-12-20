@@ -1,187 +1,113 @@
-// Three independently lit, rounded document meshes. A shared buffer and local
-// text textures keep the public page independent of the dashboard and API.
+// Each point starts in a rotating volume. Focus draws it onto a travelling
+// strand, with all strands meeting at the same position on the lens.
 const vertex = `
-  attribute vec3 position;
-  attribute vec3 normal;
-  uniform vec4 pose;
-  varying vec2 uv;
-  varying vec3 surface;
-  varying vec3 point;
+  attribute vec4 seed;
+  uniform float time;
+  uniform float focus;
+  uniform float scale;
+  uniform mediump float line;
+  uniform vec3 pointer;
+  varying mediump vec4 ink;
+  const float tau = 6.2831853;
+
+  mat2 rotate(float a) {
+    return mat2(cos(a), sin(a), -sin(a), cos(a));
+  }
+
   void main() {
-    float a = pose.x, b = pose.y;
-    mat3 yaw = mat3(cos(a),0.,sin(a), 0.,1.,0., -sin(a),0.,cos(a));
-    mat3 pitch = mat3(1.,0.,0., 0.,cos(b),sin(b), 0.,-sin(b),cos(b));
-    point = pitch * (yaw * position + vec3(0.,pose.z,0.));
-    surface = pitch * yaw * normal;
-    uv = position.xz / vec2(2.4,1.8) + .5;
-    gl_Position = vec4(point.x / 1.94, (point.y + pose.w) / 1.64, -point.z * .2, 1. - point.z / 8.);
+    float id = seed.z;
+    float phase = tau * id;
+    float r = seed.y;
+    float t = fract(seed.x + time * (.042 + .095 * seed.w));
+    if (line > .5) t = seed.x;
+    float x = t * 2. - 1.;
+    float radius = sqrt(max(0.,1.-x*x)) * sqrt(r);
+    vec3 cloud = vec3(x, radius*cos(phase), radius*sin(phase));
+    cloud.xz = rotate(time*.17 + cloud.y*1.65) * cloud.xz;
+    cloud.yz = rotate(time*.13 + sin(cloud.x*4.+time*.28)) * cloud.yz;
+    float motion = time*.26 + 2.4*t + .62*sin(4.8*t+time*.42);
+    float twist = phase + motion + .7*r;
+    float width = sin(pow(t,.83)*3.14159) * (1.-t*.72);
+    vec3 stream = vec3(mix(-1., .56, t), width * vec2(cos(twist),sin(twist)) * (.14 + 1.04*r));
+    stream.yz += width * .135 * vec2(sin(5.*t+time*.47),cos(6.*t+time*.51));
+    float pull = smoothstep(.02,.99,focus * 1.07 + t*.28 - .13);
+    if (line > .5) pull = 1.;
+    else pull *= smoothstep(.0,.33,focus) * (1.-.8*smoothstep(.86,1.,seed.y)*(1.-focus));
+    vec3 p = mix(cloud,stream,pull);
+    p.yz = rotate(time*.13) * p.yz;
+    p.xy *= 1. + p.z*.13;
+    vec2 delta = p.xy - pointer.xy;
+    float wake = pointer.z * exp(-dot(delta,delta)*9.) * (1.-smoothstep(.74,1.,t));
+    p.xy += (delta + vec2(-delta.y,delta.x)*.6) * wake * .87;
+    float light = .6 + .4 * sin(6.28318*(t*2. - time*.17 + id*13.));
+    float alpha = (.35 + .65*light) * (.74 + .39*p.z);
+    vec3 hue = mix(vec3(.06,.86,.78),vec3(.72,1.,.46),seed.x);
+    float size = (.65 + pow(seed.w,5.)*3.8) * (1.+.5*p.z);
+    if (line > .5) {
+      alpha *= focus * (.07 + .34 * pow(light,6.));
+    } else {
+      alpha *= .65 + seed.w*.88;
+      if (seed.w > .98) size *= 1.9;
+    }
+    alpha *= smoothstep(0.,.18,t) * (1.-smoothstep(.97,1.,t));
+    alpha *= 1. - smoothstep(.9,1.,length(p.xy));
+    gl_Position = vec4(p.xy * .88,0.,1.);
+    gl_PointSize = max(1., size * scale);
+    ink = vec4(hue,alpha);
   }
 `;
 
 const fragment = `
   precision mediump float;
-  varying vec2 uv;
-  varying vec3 point;
-  varying vec3 surface;
-  uniform sampler2D page;
-  uniform float layer;
-  uniform float sweep;
+  uniform mediump float line;
+  varying mediump vec4 ink;
   void main() {
-    vec3 n = normalize(surface);
-    vec3 eye = normalize(vec3(0.,0.,8.) - point);
-    float rim = pow(max(0., 1. - abs(dot(eye,n))), 3.);
-    float gloss = pow(max(dot(reflect(-eye,n), normalize(vec3(-.5,.85,-.2))),0.), 12.);
-    float glint = max(0., 1. - abs(point.x + .44 * point.y - sweep * 3. + 1.5));
-    vec3 color = texture2D(page,uv).rgb;
-    if (layer < 1.5) {
-      color += vec3(.18,.4,.21) * glint * glint;
-      color += vec3(.17,.38,.12) * smoothstep(.68,1.,uv.y);
-    } else {
-      float d = abs(uv.y - sweep);
-      color += vec3(.19,.47,.14) * (.28 * exp(-d*17.) + exp(-d*320.));
+    float strength = ink.a;
+    if (line < .5) {
+      vec2 d = gl_PointCoord - .5;
+      float r = dot(d,d);
+      strength *= .78*exp(-r*34.) + .24*exp(-r*8.);
     }
-    if (n.z < .26 || abs(n.x) > .01) {
-      float stripe = .5 + .5 * sin(point.x*6. + point.z*3.);
-      color = mix(vec3(.018,.11,.082), vec3(.54,.94,.61), stripe*.65 + .24*n.y);
-      color += vec3(.6,1.,.59) * (rim + gloss + pow(glint,5.));
-    }
-    gl_FragColor = vec4(color + .08*gloss + .045*rim, 1.);
+    gl_FragColor = vec4(ink.rgb * strength, strength);
   }
 `;
 
-function pageMesh() {
-  const vertices: number[] = [];
-  const corners: number[][] = [];
-  for (let side = 0; side < 4; side++) {
-    for (let step = 0; step <= 8; step++) {
-      const angle = ((side + step / 8) * Math.PI) / 2;
-      const nx = Math.cos(angle),
-        nz = Math.sin(angle);
-      corners.push([side === 0 || side === 3 ? 1.1 : -1.1, side < 2 ? 0.8 : -0.8, nx, nz]);
+function particles() {
+  // Reuse the same distribution after a resize or a restored WebGL context.
+  let n = 1969;
+  const random = () => {
+    n = Math.imul(1664525, n) + 1013904223;
+    return (n >>> 0) / 4294967296;
+  };
+  const data = [];
+  for (let i = 0; i < 13500; i++) data.push(random(), random(), random(), random());
+  const dots = data.length / 4;
+  for (let i = 0; i < 110; i++) {
+    const radius = random(),
+      phase = random(),
+      tone = random();
+    for (let j = 0; j < 84; j++) {
+      data.push(j / 84, radius, phase, tone, (j + 1) / 84, radius, phase, tone);
     }
   }
-  const edge = ([x, z, nx, nz]: number[], y: number, radius: number, ny: number) => [
-    x + nx * radius,
-    y,
-    z + nz * radius,
-    nx,
-    ny,
-    nz,
-  ];
-  for (let i = 0; i < corners.length; i++) {
-    const a = corners[i],
-      b = corners[(i + 1) % corners.length];
-    const face = ([x, z, nx, nz]: number[]) => [x + nx * 0.09, 0.032, z + nz * 0.09, 0, 1, 0];
-    vertices.push(0, 0.032, 0, 0, 1, 0, ...face(a), ...face(b));
-    const ring = (corner: number[]) => [
-      edge(corner, 0.032, 0.09, 1),
-      edge(corner, 0.021, 0.1, 0),
-      edge(corner, -0.021, 0.1, 0),
-      edge(corner, -0.032, 0.09, -1),
-    ];
-    const left = ring(a),
-      right = ring(b);
-    for (let j = 0; j < 3; j++) {
-      vertices.push(
-        ...left[j],
-        ...right[j],
-        ...left[j + 1],
-        ...left[j + 1],
-        ...right[j],
-        ...right[j + 1],
-      );
-    }
-  }
-  return new Float32Array(vertices);
+  return { vertices: new Float32Array(data), dots };
 }
 
-// Typeset once, then reuse across animation frames.
-function drawPage(layer: number, excerpt: string, index: number) {
-  const sheet = document.createElement('canvas');
-  sheet.width = 1024;
-  sheet.height = 1024;
-  const ctx = sheet.getContext('2d')!;
-  ctx.scale(1, 1024 / 768);
-  const top = layer === 2;
-  const tint = ctx.createLinearGradient(100, 0, 860, 768);
-  tint.addColorStop(0, top ? '#fbfff4' : '#438764');
-  tint.addColorStop(0.45, top ? '#deefdf' : '#0a3b32');
-  tint.addColorStop(1, top ? '#aecbb5' : '#071e1c');
-  ctx.fillStyle = tint;
-  ctx.fillRect(0, 0, 1024, 768);
-  ctx.strokeStyle = top ? '#ffffff' : '#beffab';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.roundRect(7, 7, 1010, 754, 39);
-  ctx.stroke();
-  if (!top) {
-    ctx.fillStyle = '#c1ffa137';
-    for (let x = 35; x < 1024; x += 44) ctx.fillRect(x, 25, 2, 718);
-    for (let y = 35; y < 768; y += 44) ctx.fillRect(25, y, 974, 2);
-    if (layer === 1) {
-      ctx.fillStyle = '#a2eeb5';
-      for (let x = 0; x < 32; x++) {
-        const h = 30 + 160 * Math.abs(Math.sin(x * 0.34) * Math.cos(x * 0.29));
-        ctx.fillRect(65 + x * 28, 690 - h, 16, h);
-      }
-    } else {
-      ctx.strokeStyle = '#c7ffdf';
-      ctx.lineWidth = 3;
-      for (let i = 0; i < 11; i++) {
-        ctx.beginPath();
-        ctx.moveTo(40, 520 + i * 19);
-        ctx.bezierCurveTo(450, 800 - i * 29, 525, 355 + i * 31, 985, 480 + i * 22);
-        ctx.stroke();
-      }
-    }
-    return sheet;
-  }
-  ctx.fillStyle = '#174734';
-  ctx.font = 'bold 26px Arial';
-  ctx.fillText('RESEARCH BRIEF', 75, 92);
-  ctx.fillText('0' + (index + 1) + ' / 03', 819, 92);
-  ctx.fillRect(75, 122, 874, 3);
-  ctx.font = '82px Georgia, serif';
-  ctx.fillText('SVAMITVA', 70, 227);
-  ctx.fillStyle = '#80a494';
-  [840, 770, 530].forEach((width, i) => ctx.fillRect(75, 267 + i * 32, width, 12));
-  ctx.font = 'bold 36px Arial';
-  const lines = [''];
-  for (const word of excerpt.split(' ')) {
-    const line = lines.length - 1;
-    const next = (lines[line] + ' ' + word).trim();
-    if (ctx.measureText(next).width > 835) lines.push(word);
-    else lines[line] = next;
-  }
-  lines.forEach((text, i) => {
-    const y = 423 + 61 * i;
-    ctx.fillStyle = '#adfc77';
-    ctx.fillRect(68, y - 41, ctx.measureText(text).width + 24, 54);
-    ctx.fillStyle = '#163e27';
-    ctx.fillText(text, 80, y);
-  });
-  ctx.fillStyle = '#759786';
-  [762, 856, 649].forEach((width, i) => ctx.fillRect(75, 568 + i * 32, width, 12));
-  ctx.fillStyle = '#315f48';
-  ctx.font = 'bold 23px Arial';
-  ctx.fillText('BHUPOLICY AI     /     PASSAGE 0' + (index + 1), 75, 709);
-  return sheet;
-}
-
-export function createScene(canvas: HTMLCanvasElement, excerpts: string[], reduced: boolean) {
+function webglField(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl', {
     alpha: true,
-    antialias: true,
+    antialias: false,
+    depth: false,
     powerPreference: 'low-power',
   });
   if (!gl) return null;
   const program = gl.createProgram();
   if (!program) return null;
-  for (const [kind, code] of [
+  for (const [type, code] of [
     [gl.VERTEX_SHADER, vertex],
     [gl.FRAGMENT_SHADER, fragment],
   ] as const) {
-    const shader = gl.createShader(kind);
+    const shader = gl.createShader(type);
     if (!shader) return null;
     gl.shaderSource(shader, code);
     gl.compileShader(shader);
@@ -194,129 +120,160 @@ export function createScene(canvas: HTMLCanvasElement, excerpts: string[], reduc
     return null;
   }
   gl.useProgram(program);
-  gl.enable(gl.DEPTH_TEST);
-  const mesh = pageMesh();
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  const { vertices, dots } = particles();
   const buffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
-  for (const [name, offset] of [
-    ['position', 0],
-    ['normal', 12],
-  ] as const) {
-    const location = gl.getAttribLocation(program, name);
-    gl.enableVertexAttribArray(location);
-    gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 24, offset);
-  }
-  const pose = gl.getUniformLocation(program, 'pose');
-  const layer = gl.getUniformLocation(program, 'layer');
-  const sweep = gl.getUniformLocation(program, 'sweep');
-  const paint = (layer: number, index: number) => {
-    const page = drawPage(layer, excerpts[index], index);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, page);
-    gl.generateMipmap(gl.TEXTURE_2D);
-  };
-  const textures = [0, 1, 2].map((i) => {
-    const texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    paint(i, 0);
-    return texture;
-  });
+  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+  const seed = gl.getAttribLocation(program, 'seed');
+  gl.enableVertexAttribArray(seed);
+  gl.vertexAttribPointer(seed, 4, gl.FLOAT, false, 0, 0);
+  const time = gl.getUniformLocation(program, 'time');
+  const focus = gl.getUniformLocation(program, 'focus');
+  const scale = gl.getUniformLocation(program, 'scale');
+  const line = gl.getUniformLocation(program, 'line');
+  const pointer = gl.getUniformLocation(program, 'pointer');
 
-  let index = 0,
-    paused = reduced,
-    visible = false,
-    frame = 0;
-  let angle = 0,
-    start: number | null = null,
-    elapsed = 0,
-    last = 0,
-    turn = 0;
-  function schedule() {
-    if (visible && !frame && !document.hidden) frame = requestAnimationFrame(render);
-  }
-  const render = (now: number) => {
-    frame = 0;
-    const dt = Math.min((now - last) / 1000, 0.05);
-    last = now;
-    if (!paused && start === null) {
-      elapsed += dt;
-      turn *= Math.exp(-5 * dt);
-    }
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniform1f(sweep, ((elapsed * 0.32) % 1.5) - 0.25);
-    for (let i = 0; i < 3; i++) {
-      const yaw = 0.49 + angle + 0.23 * Math.sin(elapsed * 0.87) + turn * (1 + i * 0.13);
-      const pitch = 0.67 + 0.075 * Math.sin(elapsed * 1.2);
-      const height = (i - 1) * (0.51 + 0.105 * Math.sin(elapsed * 1.65));
-      gl.uniform4f(pose, yaw, pitch, height, 0.05 + 0.045 * Math.sin(elapsed + i));
-      gl.uniform1f(layer, i);
-      gl.bindTexture(gl.TEXTURE_2D, textures[i]);
-      gl.drawArrays(gl.TRIANGLES, 0, mesh.length / 6);
-    }
-    if (!paused && start === null) schedule();
+  return {
+    resize(width: number) {
+      gl.viewport(0, 0, width, width);
+      gl.uniform1f(scale, Math.max(0.75, width / 640));
+    },
+    draw(seconds: number, amount: number, x: number, y: number, intensity: number) {
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform1f(time, seconds);
+      gl.uniform1f(focus, amount);
+      gl.uniform3f(pointer, x, y, intensity);
+      if (amount > 0.01) {
+        gl.uniform1f(line, 1);
+        gl.drawArrays(gl.LINES, dots, vertices.length / 4 - dots);
+      }
+      gl.uniform1f(line, 0);
+      gl.drawArrays(gl.POINTS, 0, dots);
+    },
+    dispose() {
+      gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+    },
   };
+}
+
+// A smaller particle field for browsers with hardware acceleration disabled.
+function canvasField(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  const seeds = Float32Array.from({ length: 1800 * 3 }, () => Math.random());
+  return {
+    resize(width: number) {
+      ctx.setTransform(width * 0.44, 0, 0, width * 0.44, width * 0.5, width * 0.5);
+      ctx.globalCompositeOperation = 'lighter';
+    },
+    draw(seconds: number, amount: number) {
+      ctx.clearRect(-2, -2, 4, 4);
+      for (let i = 0; i < seeds.length; i += 3) {
+        const t = (seeds[i] + seconds * 0.08) % 1;
+        const radius = Math.sqrt(seeds[i + 1]);
+        const phase = seeds[i + 2] * Math.PI * 2 + seconds * 0.42;
+        const x = (2 - 0.44 * amount) * t - 1;
+        const spread =
+          (1 - amount) * Math.sqrt(4 * t * (1 - t)) +
+          amount * Math.sin(t * Math.PI) * (1 - 0.72 * t);
+        const y = radius * spread * Math.sin(phase + 4 * t);
+        const size = 0.003 + 0.008 * seeds[i + 2];
+        ctx.fillStyle = i % 2 ? '#b7ff9ca6' : '#63ffdd91';
+        ctx.fillRect(x, y, size, size);
+      }
+    },
+    dispose() {
+      ctx.clearRect(-2, -2, 4, 4);
+    },
+  };
+}
+
+export function createScene(canvas: HTMLCanvasElement) {
+  const field = webglField(canvas) ?? canvasField(canvas);
+  if (!field) return null;
+  const lens = canvas.parentElement!;
+  let elapsed = 0,
+    last = 0,
+    frame = 0;
+  let target = 0,
+    amount = 0,
+    opening = true;
+  let paused = true,
+    visible = false;
+  let mouseX = 0,
+    mouseY = 0,
+    hover = 0,
+    intensity = 0;
+  const schedule = () => {
+    if (!frame && visible && !document.hidden) frame = requestAnimationFrame(draw);
+  };
+  const draw = (now: number) => {
+    frame = 0;
+    if (!visible || document.hidden) return;
+    if (!paused) {
+      const dt = Math.min(0.08, (now - last) / 1000);
+      elapsed += dt;
+      intensity += (hover - intensity) * (1 - Math.exp(-dt * 9));
+      if (opening) {
+        const t = Math.min(elapsed / 2.4, 1);
+        amount = target * t * t * (3 - 2 * t);
+        opening = t < 1;
+      } else {
+        amount += (target - amount) * (1 - Math.exp(-dt * 6));
+        if (Math.abs(target - amount) < 0.001) amount = target;
+      }
+    }
+    last = now;
+    lens.style.setProperty('--focus', amount.toFixed(3));
+    field.draw(elapsed, amount, mouseX, mouseY, intensity);
+    if (!paused) schedule();
+  };
+
   const resize = new ResizeObserver(() => {
-    const scale = Math.min(window.devicePixelRatio, 1.6, 1152 / canvas.clientWidth);
-    canvas.width = Math.round(canvas.clientWidth * scale);
-    canvas.height = Math.round(canvas.clientHeight * scale);
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    const width = Math.min(1152, Math.round(canvas.clientWidth * Math.min(1.6, devicePixelRatio)));
+    canvas.width = canvas.height = width;
+    field.resize(width);
     schedule();
   });
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     schedule();
   });
-  const down = (event: PointerEvent) => {
-    if (!event.isPrimary || event.button !== 0) return;
-    canvas.setPointerCapture(event.pointerId);
-    start = event.clientX;
-  };
   const move = (event: PointerEvent) => {
-    if (start === null || !event.isPrimary) return;
-    angle += ((event.clientX - start) / canvas.clientWidth) * Math.PI * 2;
-    start = event.clientX;
-    schedule();
+    if (paused) return;
+    const rect = canvas.getBoundingClientRect();
+    mouseX = ((event.clientX - rect.left) / rect.width - 0.5) / 0.44;
+    mouseY = (0.5 - (event.clientY - rect.top) / rect.height) / 0.44;
+    hover = 1;
   };
-  const end = () => {
-    start = null;
-    schedule();
+  const leave = () => {
+    hover = 0;
   };
-  canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', move);
-  canvas.addEventListener('lostpointercapture', end);
+  canvas.addEventListener('pointerleave', leave);
   document.addEventListener('visibilitychange', schedule);
   resize.observe(canvas);
   observer.observe(canvas);
   return {
-    rotate(delta: number) {
-      angle += delta;
-      schedule();
-    },
-    update(next: number, stop: boolean) {
-      if (next !== index) {
-        gl.bindTexture(gl.TEXTURE_2D, textures[2]);
-        paint(2, next);
-        angle = 0;
-        turn = stop ? 0 : 1.85;
-      }
-      index = next;
+    update(value: number, stop: boolean) {
+      if (stop || (last && target !== value)) opening = false;
+      target = value;
       paused = stop;
+      if (paused) intensity = hover = 0;
+      if (paused) amount = target;
       schedule();
     },
     dispose() {
       cancelAnimationFrame(frame);
       observer.disconnect();
       resize.disconnect();
-      canvas.removeEventListener('pointerdown', down);
       canvas.removeEventListener('pointermove', move);
-      canvas.removeEventListener('lostpointercapture', end);
+      canvas.removeEventListener('pointerleave', leave);
       document.removeEventListener('visibilitychange', schedule);
-      textures.forEach((texture) => gl.deleteTexture(texture));
-      gl.deleteBuffer(buffer);
-      gl.deleteProgram(program);
+      field.dispose();
     },
   };
 }

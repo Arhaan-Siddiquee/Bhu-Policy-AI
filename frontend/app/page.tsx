@@ -3,21 +3,21 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowDown, ArrowUpRight, Menu, Plus, Sparkles, X } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Menu, Plus, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Brand } from '@/components/layout/Brand';
-import { ResearchDemo } from '@/components/landing/ResearchDemo';
-import { WorkspacePreview } from '@/components/landing/Platform';
+import { FocusField } from '@/components/landing/FocusField';
+import { Platform } from '@/components/landing/Platform';
 import './landing.css';
 
 const steps = [
-  ['Choose your sources', 'Start with the shared SVAMITVA brief and dataset, or upload your own reports and spreadsheets.'],
+  ['Choose your sources', 'Bring your reports and spreadsheets into a workspace, or start with the shared policy brief and dataset.'],
   ['Ask a question', 'Select the files you want to search. Check the cited passages or review how a calculation was made.'],
   ['Compare outcomes', 'Explore coverage on the state map, then change the assumptions in a scenario and compare the results.'],
 ];
 
 const questions = [
-  ['Where does the sample data come from?', 'The SVAMITVA research brief and table draw on a Ministry of Panchayati Raj release dated 4 August 2026. The table covers 22 selected states and is a snapshot. Its totals do not represent all of India.'],
+  ['Which public data is included?', 'The SVAMITVA research brief and table draw on a Ministry of Panchayati Raj release dated 4 August 2026. The table covers 22 selected states and is a snapshot. Its totals do not represent all of India.'],
   ['Can I use my own documents?', 'Yes. Upload non-sensitive research material such as text-based PDFs, Word documents, CSV files and Excel workbooks. You can organise them into workspaces and choose which sources to query.'],
   ['How do I check an AI answer?', 'Open the numbered citations to read the source passages. For data questions, check the selected column and calculation method. Always verify the original evidence before drawing conclusions.'],
   ['Are the simulations official forecasts?', 'No. BhuPolicy AI is an academic research prototype. Its projections illustrate your assumptions and its maps are for reference only.'],
@@ -49,7 +49,6 @@ export default function RootPage() {
   const { isAuthenticated, loading } = useAuth();
   const router = useRouter();
 
-
   useEffect(() => {
     if (!loading && isAuthenticated) router.replace('/overview');
   }, [isAuthenticated, loading, router]);
@@ -60,20 +59,20 @@ export default function RootPage() {
         <Navigation />
         <section className="hero frame" aria-labelledby="headline">
           <div className="intro">
-            <div className="signal"><Sparkles size={15} /> AI for policy researchers</div>
-            <h1 id="headline">Policy research,<br /><em>with citations.</em></h1>
-            <p>Ask questions across your documents, trace answers to the original passages, and test policy scenarios with your data.</p>
+            <div className="signal">AI for policy research</div>
+            <h1 id="headline">Scattered sources.<br /><em>Clear answers.</em></h1>
+            <p>Search across policy documents and datasets. Trace each answer to its source and see how a change in policy could play out.</p>
             <div className="actions">
               <Link className="pill lime" href="/register">Start researching <ArrowUpRight /></Link>
               <a className="pill glass" href="#platform">Explore platform <ArrowDown /></a>
             </div>
           </div>
-          <ResearchDemo />
+          <FocusField />
         </section>
       </div>
 
       <main>
-        <WorkspacePreview />
+        <Platform />
         <section id="how" className="paper">
           <div className="frame section-space">
             <span className="kicker">How it works</span>

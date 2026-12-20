@@ -54,7 +54,6 @@
 .portal :is(.side-panel, header.bg-white) { background: #101713; }
 .side-panel { border-right: 1px solid var(--edge); }
 .side-panel .brand { font-size: 20px; }
-.side-panel .brand svg { width: 30px; }
 .side-panel nav a[aria-current=page] { box-shadow: inset 0 0 0 1px #b6f99018; }
 .workspace h2.text-xl { font: 400 38px/1.12 var(--display); letter-spacing: -.015em; }
 .workspace .leaflet-popup-content .text-slate-600 { color: #405449; }
