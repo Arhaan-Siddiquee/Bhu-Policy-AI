@@ -10,9 +10,12 @@ import { MapComponent } from '@/components/gis/MapComponent';
 import { ResultChart } from '@/components/charts/ResultChart';
 import { api } from '@/lib/api';
 import type { GeoIndicator, MapDataResponse } from '@/types';
+import { Button } from '@/components/ui/Button';
+import { FileMap } from '@/components/gis/FileMap';
 import { MapPin } from 'lucide-react';
 
 export default function GeoInsightsPage() {
+  const [fileMode, setFileMode] = useState(false);
   const [indicators, setIndicators] = useState<GeoIndicator[]>([]);
   const [selectedIndicatorId, setSelectedIndicatorId] = useState<string>('');
   const [classification, setClassification] = useState<string>('equal_intervals');
@@ -80,7 +83,7 @@ export default function GeoInsightsPage() {
         }))
     : [];
 
-  if (loading) return <LoadingSpinner message="Loading indicators…" />;
+  if (fileMode) return <FileMap onBack={() => setFileMode(false)} />;
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -92,12 +95,14 @@ export default function GeoInsightsPage() {
             Natural Earth boundaries.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={() => setFileMode(true)}>Map a CSV or GeoJSON</Button>
           <Badge variant="info">PostGIS Spatial Engine</Badge>
           <Badge variant="default">WGS84 Coordinates</Badge>
         </div>
       </div>
 
+      {loading ? <LoadingSpinner message="Loading indicators…" /> : <>
       {/* Control Bar */}
       <Card>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -238,6 +243,7 @@ export default function GeoInsightsPage() {
           )}
         </div>
       </div>
+      </>}
     </div>
   );
 }

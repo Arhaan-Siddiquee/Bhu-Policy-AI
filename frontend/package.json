@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "papaparse": "5.5.3",
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.1",
+    "@types/papaparse": "5.3.16",
     "eslint": "^9.16.0",
     "eslint-config-next": "^15.1.0"
   }

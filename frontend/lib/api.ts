@@ -337,6 +337,14 @@ export const files = {
     return get(`/api/files/${id}/status`);
   },
 
+  async readText(id: string) {
+    const res = await fetch(BASE_URL + '/api/files/' + encodeURIComponent(id) + '/download', {
+      headers: authHeadersMultipart(),
+    });
+    if (!res.ok) throw new Error('Could not open the original file. Try choosing a local copy.');
+    return res.text();
+  },
+
   async download(id: string, name: string) {
     const res = await fetch(BASE_URL + '/api/files/' + id + '/download', {
       headers: authHeadersMultipart(),
